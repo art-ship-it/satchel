@@ -1,0 +1,307 @@
+// Satchel · SettingsScreen.swift
+
+import SwiftUI
+import AppKit
+import Foundation
+import AVFoundation
+import Speech
+import PDFKit
+import Vision
+import ImageIO
+import UserNotifications
+import EventKit
+import ApplicationServices
+import CryptoKit
+import UniformTypeIdentifiers
+
+struct SettingsScreen: View {
+    @EnvironmentObject var app: AppModel
+    @State private var customModel = ""
+    private let columns = [GridItem(.adaptive(minimum:190),spacing:12)]
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:20) {
+                VStack(alignment:.leading,spacing:5) {
+                    Text("Personalise Satchel").font(.system(size:26,weight:.semibold,design:.rounded)).foregroundStyle(Brand.text)
+                    Text("Make the interface feel exactly right. Your preferences stay in your Satchel folder.").font(.system(size:12)).foregroundStyle(Brand.muted)
+                }
+                section("THEMES", subtitle:"Choose a coordinated palette. Text, surfaces, controls and accents are designed to work together.") {
+                    LazyVGrid(columns:columns,spacing:12) { ForEach(ThemePreset.allCases) { preset in themeCard(preset) } }
+                }
+                section("CUSTOM COLOURS", subtitle:"Override individual interface colours. Changes are applied immediately and saved automatically.") {
+                    LazyVGrid(columns:[GridItem(.adaptive(minimum:245),spacing:12)],spacing:12) {
+                        ForEach(app.colourLabels) { item in
+                            HStack {
+                                Text(item.label).font(.system(size:12,weight:.medium)).foregroundStyle(Brand.text)
+                                Spacer()
+                                ColorPicker("",selection:app.colourBinding(item.key),supportsOpacity:false).labelsHidden()
+                            }.padding(10).background(Brand.background.opacity(0.42),in:RoundedRectangle(cornerRadius:9))
+                        }
+                    }
+                    HStack {
+                        Button("Reset colours to theme") { app.resetCustomColours() }.buttonStyle(.bordered)
+                        Spacer()
+                        Text("14 editable colour roles").font(.system(size:10)).foregroundStyle(Brand.muted)
+                    }
+                }
+                section("APPLICATION ICON",subtitle:"Choose your own square artwork. The image is saved in your Satchel folder and previewed in the app.") {
+                    HStack(spacing:14) {
+                        Image(nsImage:NSApp.applicationIconImage ?? NSImage(size:NSSize(width:64,height:64)))
+                            .resizable().aspectRatio(contentMode:.fit).frame(width:58,height:58).clipShape(RoundedRectangle(cornerRadius:13))
+                        VStack(alignment:.leading,spacing:4) {
+                            Text("Custom application artwork").font(.system(size:12,weight:.semibold)).foregroundStyle(Brand.text)
+                            Text(app.iconStatus).font(.system(size:10)).foregroundStyle(Brand.muted)
+                        }
+                        Spacer()
+                        Button("Upload icon…") { app.chooseApplicationIcon() }.buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
+                    }
+                }
+                section("VOICE · KOKORO NEURAL SPEECH",subtitle:"Generate natural British English speech locally on the SanDisk. Apple speech remains available as a fallback.") {
+                    Toggle("Enable spoken responses",isOn:$app.voiceEnabled).tint(Brand.accent)
+                        .onChange(of:app.voiceEnabled) { _, _ in app.saveSettings() }
+                    Toggle("Automatically speak Talk mode replies",isOn:$app.autoSpeakResponses).tint(Brand.accent)
+                        .onChange(of:app.autoSpeakResponses) { _, _ in app.saveSettings() }
+                    Picker("Speech engine",selection:$app.voiceEngine) {
+                        Text("Kokoro neural voice").tag("Kokoro")
+                        Text("Apple speech fallback").tag("Apple")
+                    }.onChange(of:app.voiceEngine) { _, _ in app.voiceEngineChanged() }
+                    Picker("Voice",selection:$app.kokoroVoice) {
+                        ForEach(AppModel.britishVoices,id:\.id) { voice in
+                            Text(voice.name).tag(voice.id)
+                        }
+                    }.onChange(of:app.kokoroVoice) { _, _ in app.saveSettings() }
+                    VStack(alignment:.leading,spacing:5) {
+                        HStack {
+                            Text("Speaking speed").font(.system(size:12,weight:.medium)).foregroundStyle(Brand.text)
+                            Spacer()
+                            Text(String(format:"%.2fx",app.kokoroSpeed)).font(.system(size:11,weight:.regular,design:.monospaced)).foregroundStyle(Brand.muted)
+                        }
+                        Slider(value:$app.kokoroSpeed,in:0.7...1.2,step:0.05)
+                            .tint(Brand.accent).onChange(of:app.kokoroSpeed) { _, _ in app.saveSettings() }
+                    }
+                    HStack(spacing:10) {
+                        Button("Preview selected voice") { app.previewKokoroVoice() }
+                            .buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
+                        Button("Stop speech") { app.stopSpeaking() }.buttonStyle(.bordered)
+                        if !app.kokoroReady {
+                            Button(app.voiceInstalling ? "Installing…" : "Install the natural voice") { app.installVoice() }
+                                .buttonStyle(.bordered).disabled(app.voiceInstalling)
+                        }
+                    }
+                    if app.voiceInstalling || !app.voiceLog.isEmpty {
+                        Text(app.voiceLog).font(.system(size:10,design:.monospaced)).foregroundStyle(Brand.muted).lineLimit(8)
+                    }
+                    Label(app.kokoroReady ? "Kokoro model and runtime installed" : "Kokoro runtime not yet installed",systemImage:app.kokoroReady ? "checkmark.circle.fill":"exclamationmark.triangle.fill")
+                        .font(.system(size:11,weight:.medium)).foregroundStyle(app.kokoroReady ? Brand.accent:.orange)
+                    Text(app.kokoroStatus).font(.system(size:10)).foregroundStyle(Brand.muted).textSelection(.enabled)
+                    Text("Pitch control is not exposed by this Kokoro model. Voice pitch remains unchanged; speed is adjustable.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                }
+                Group {
+                section("CHAT BEHAVIOUR",subtitle:"How Satchel answers, searches and tells you it is done.") {
+                    Picker("Web access",selection:$app.webMode) {
+                        Text("Auto: search when it helps").tag("Auto")
+                        Text("Always search the web").tag("On")
+                        Text("Off: stay fully offline").tag("Off")
+                    }.onChange(of:app.webMode) { _, _ in app.saveSettings() }
+                    Text("Web searches use DuckDuckGo and Wikipedia with no account or key. Only your search words leave this Mac, and nothing from the web is stored on it. With access Off, Satchel never touches the internet.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    Toggle("Allow emojis in replies",isOn:$app.allowEmojis).tint(Brand.accent)
+                        .onChange(of:app.allowEmojis) { _, _ in app.saveSettings() }
+                    Toggle("Send a Mac notification when a response is finished",isOn:$app.notifyOnFinish).tint(Brand.accent)
+                        .onChange(of:app.notifyOnFinish) { _, _ in app.saveSettings() }
+                    Toggle("Only when Satchel is not the front app",isOn:$app.notifyOnlyInBackground).tint(Brand.accent)
+                        .disabled(!app.notifyOnFinish)
+                        .onChange(of:app.notifyOnlyInBackground) { _, _ in app.saveSettings() }
+                    Picker("Warn before deleting",selection:$app.deleteWarning) {
+                        Text("Always").tag("Always")
+                        Text("Only when deleting several things").tag("Several")
+                        Text("Never").tag("Never")
+                    }.onChange(of:app.deleteWarning) { _, _ in app.saveSettings() }
+                    Picker("How much of a chat the AI can hold in mind at once",selection:$app.contextTokens) {
+                        Text("Small (4,096)").tag(4096)
+                        Text("Standard (8,192)").tag(8192)
+                        Text("Large (16,384, needs more memory)").tag(16384)
+                    }.onChange(of:app.contextTokens) { _, _ in app.saveSettings() }
+                    Text("Older parts of a long chat are summarised automatically, and anything you ask it to remember \"for this chat\" is kept for that chat only.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                }
+                section("AI MODELS",subtitle:"Pick a model for each job. Chat is used for everyday talk, the code model in Code mode, and the vision model when you attach a picture. Models are stored in your Satchel folder.") {
+                    Text("This Mac has \(app.physicalMemoryGB) GB of memory. Models of about 3 to 8 billion parameters suit 8 to 16 GB.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    modelPicker("CHAT MODEL",selection:$app.modelName,allowSame:false)
+                    modelPicker("CODE MODEL (Code mode)",selection:$app.codeModelName,allowSame:true)
+                    modelPicker("VISION MODEL (pictures)",selection:$app.visionModelName,allowSame:true)
+                    Group {
+                        Picker("Picture maker",selection:$app.imageBackend) {
+                            Text("Off").tag("Off")
+                            Text("Draw Things app (local, needs its own download)").tag("DrawThings")
+                            Text("Ollama image model (experimental, needs lots of memory)").tag("Ollama")
+                        }.onChange(of:app.imageBackend) { _, _ in app.saveSettings() }
+                        if app.imageBackend == "Ollama" {
+                            modelPicker("IMAGE MODEL (Ollama)",selection:$app.imageModelName,allowSame:true,emptyLabel:"None (drawing is off)")
+                        } else {
+                            Text("Install the free Draw Things app, download a small image model inside it, then open its settings and switch on the API server (port 7860). Satchel frees the chat model's memory, asks Draw Things for the picture and saves it in the Generated folder. The model, size and quality are the ones chosen in Draw Things. Draw Things keeps its own settings and history in the Mac's Library folder.")
+                                .font(.system(size:10)).foregroundStyle(Brand.muted)
+                            Button("Get Draw Things") {
+                                if let url = URL(string:"https://drawthings.ai") { NSWorkspace.shared.open(url) }
+                            }.buttonStyle(.bordered)
+                        }
+                        Text("To draw a picture, type /image followed by what you want, or ask \"draw a picture of ...\". It can take a few minutes.")
+                            .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    }
+                    VStack(alignment:.leading,spacing:6) {
+                        Text("INSTALLED MODELS").font(.system(size:9,weight:.bold)).tracking(1.2).foregroundStyle(Brand.muted)
+                        if app.installedModels.isEmpty {
+                            Text("None found yet. Press Test / start engine below to refresh.").font(.system(size:11)).foregroundStyle(Brand.muted)
+                        }
+                        ForEach(app.installedModels) { model in
+                            HStack {
+                                Text(model.name).font(.system(size:12,weight:.medium,design:.monospaced)).foregroundStyle(Brand.text)
+                                Spacer()
+                                Text(model.sizeText).font(.system(size:11)).foregroundStyle(Brand.muted)
+                                Button("Remove") { app.deleteModel(model.name) }.buttonStyle(.bordered).controlSize(.small)
+                            }
+                        }
+                    }
+                    VStack(alignment:.leading,spacing:8) {
+                        Text("SUGGESTED DOWNLOADS (needs the internet once)").font(.system(size:9,weight:.bold)).tracking(1.2).foregroundStyle(Brand.muted)
+                        ForEach(suggestedDownloads) { suggestion in
+                            HStack(alignment:.top) {
+                                VStack(alignment:.leading,spacing:2) {
+                                    Text("\(suggestion.role) · \(suggestion.tag)").font(.system(size:12,weight:.medium)).foregroundStyle(Brand.text)
+                                    Text("\(suggestion.note) \(suggestion.size).").font(.system(size:10)).foregroundStyle(Brand.muted)
+                                }
+                                Spacer()
+                                Button("Download") { app.pullModel(suggestion.tag,role:suggestion.role) }
+                                    .buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
+                                    .controlSize(.small).disabled(app.isPullingModel)
+                            }
+                        }
+                    }
+                    HStack(spacing:8) {
+                        TextField("Any other model name, for example llama3.2:3b",text:$customModel).textFieldStyle(.roundedBorder).font(.system(size:12))
+                        Button("Download") { app.pullModel(customModel); customModel = "" }
+                            .buttonStyle(.bordered).disabled(app.isPullingModel || customModel.trimmingCharacters(in:.whitespaces).isEmpty)
+                    }
+                    if app.isPullingModel {
+                        if let progress = app.modelPullProgress { ProgressView(value:progress).tint(Brand.accent) } else { ProgressView().controlSize(.small) }
+                        Button("Cancel download") { app.cancelModelPull() }.buttonStyle(.bordered).controlSize(.small)
+                    }
+                    if !app.modelPullStatus.isEmpty {
+                        Text(app.modelPullStatus).font(.system(size:10)).foregroundStyle(Brand.muted).textSelection(.enabled)
+                    }
+                }
+                section("COMPUTER CONTROL",subtitle:"Let Satchel check your calendar and email, run commands and control apps on this Mac. It is off until you turn it on.") {
+                    Picker("Actions",selection:$app.actionsMode) {
+                        Text("Off").tag("Off")
+                        Text("On: ask me before anything that changes something").tag("Changes")
+                        Text("On: ask me before every action").tag("All")
+                    }.onChange(of:app.actionsMode) { _, _ in app.saveSettings() }
+                    Text("Reading your calendar and email needs a permission the first time, which macOS asks for. Running commands, AppleScript, opening things, writing files, adding calendar events and starting email drafts always show you exactly what will happen first. It never uses sudo, and a draft is opened in Mail for you to send yourself.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    Text("To click, type and scroll for you, Satchel needs Accessibility (to move the mouse and press keys) and Screen Recording (to see the screen). macOS asks the first time. It hides its own window first so the clicks go to the app behind it, and every click or keystroke is shown to you for approval.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    Text("A small local model can misunderstand a request. Read what it asks to do before you allow it. The Stop button above the message box cancels an action in progress.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    HStack(spacing:10) {
+                        Button("Open Privacy settings") {
+                            if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy") { NSWorkspace.shared.open(url) }
+                        }.buttonStyle(.bordered)
+                        Button("Open Accessibility settings") {
+                            if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(url) }
+                        }.buttonStyle(.bordered)
+                        Button("Show action log") { app.revealActionLog() }.buttonStyle(.bordered)
+                    }
+                }
+                section("LOCAL AI ENGINE",subtitle:"The models run locally through Ollama. No administrator access is used.") {
+                    Text("Private engine on 127.0.0.1:11435. Satchel starts it from your Satchel folder and stops it when you quit. The engine itself never connects to any other server.").font(.system(size:10)).foregroundStyle(Brand.muted)
+                    HStack(spacing:10) {
+                        Button("Save settings") { app.saveSettings() }.buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
+                        Button("Test / start engine") { Task { await app.startEngine() } }.buttonStyle(.bordered)
+                    }
+                }
+                }
+                section("QUICK ACCESS",subtitle:"Open a compact question bar from anywhere while Satchel is running.") {
+                    Label("Control + Option + Space", systemImage:"keyboard")
+                        .font(.system(size:12,weight:.semibold)).foregroundStyle(Brand.text)
+                    Text("The first time, macOS may require Satchel to be allowed under System Settings → Privacy & Security → Input Monitoring. The shortcut only detects the chosen key combination.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
+                }
+                section("STORAGE AND PRIVACY",subtitle:"Satchel keeps your chats, memory, models and settings in one folder and does not scan your Mac.") {
+                    Label(app.usbAvailable ? "Storage is ready" : "Storage is not available",systemImage:app.usbAvailable ? "checkmark.circle.fill":"exclamationmark.triangle.fill")
+                        .font(.system(size:12,weight:.medium)).foregroundStyle(app.usbAvailable ? Brand.accent:.orange)
+                    Text(app.workspacePath).font(.system(size:11,design:.monospaced)).foregroundStyle(Brand.muted).textSelection(.enabled)
+                    Text(app.workspaceKind == "drive" ? "This folder is on an external drive. Use Safe Eject so everything is saved before you unplug it." : "This folder is on this Mac. To keep nothing on the Mac, run setup again and choose a USB drive.")
+                        .font(.system(size:11)).foregroundStyle(Brand.muted)
+                    HStack(spacing:10) {
+                        Button("Show in Finder") { app.revealWorkspace() }.buttonStyle(.bordered)
+                        Button("Run setup again") { app.restartSetup() }.buttonStyle(.bordered)
+                    }
+                    Text("Satchel uses the internet only when you ask: downloading the engine, models and voice, and web search if you leave it on. It never asks for an administrator password.")
+                        .font(.system(size:11)).foregroundStyle(Brand.muted)
+                }
+                Text(app.status).font(.system(size:10)).foregroundStyle(Brand.muted)
+            }.padding(26)
+        }.background(Brand.background)
+            .onAppear { Task { await app.refreshInstalledModels() } }
+    }
+    private func section<Content:View>(_ title:String,subtitle:String,@ViewBuilder content:()->Content)->some View {
+        VStack(alignment:.leading,spacing:12) {
+            Text(title).font(.system(size:10,weight:.bold)).tracking(1.4).foregroundStyle(Brand.muted)
+            Text(subtitle).font(.system(size:11)).foregroundStyle(Brand.muted)
+            content()
+        }.padding(16).frame(maxWidth:.infinity,alignment:.leading)
+            .background(Brand.surface,in:RoundedRectangle(cornerRadius:15))
+            .overlay(RoundedRectangle(cornerRadius:15).stroke(Brand.border.opacity(0.8),lineWidth:1))
+    }
+    @ViewBuilder private func themeCard(_ preset:ThemePreset)->some View {
+        let p=preset.palette; let selected=app.selectedTheme==preset.rawValue
+        Button {
+            withAnimation(.easeInOut(duration:0.2)) { app.selectedTheme=preset.rawValue; app.customColours.removeAll(); app.applyTheme(); app.saveSettings() }
+        } label: {
+            VStack(alignment:.leading,spacing:10) {
+                HStack(spacing:4) {
+                    ForEach([p.background,p.sidebar,p.surface,p.accent,p.secondaryAccent],id:\.self) { colour in RoundedRectangle(cornerRadius:5).fill(colour).frame(height:34) }
+                }
+                HStack {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text(preset.rawValue).font(.system(size:13,weight:.semibold)).foregroundStyle(p.text)
+                        Text(preset.subtitle).font(.system(size:10)).foregroundStyle(p.muted).lineLimit(2)
+                    }
+                    Spacer()
+                    if selected { Image(systemName:"checkmark.circle.fill").foregroundStyle(p.accent) }
+                }
+            }.padding(10).background(p.background,in:RoundedRectangle(cornerRadius:11))
+                .overlay(RoundedRectangle(cornerRadius:11).stroke(selected ? p.accent:p.border,lineWidth:selected ? 2:1))
+        }.buttonStyle(.plain)
+    }
+    private var suggestedDownloads:[ModelSuggestion] {
+        let installed = Set(app.installedModels.map { $0.name })
+        return AppModel.modelSuggestions.filter { !installed.contains($0.tag) }
+    }
+    private func pickerNames(including current:String)->[String] {
+        var names = app.installedModels.map { $0.name }
+        if !current.isEmpty && !names.contains(current) { names.insert(current,at:0) }
+        return names
+    }
+    private func modelPicker(_ label:String,selection:Binding<String>,allowSame:Bool,emptyLabel:String = "Same as chat model")->some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(label).font(.system(size:9,weight:.bold)).tracking(1.2).foregroundStyle(Brand.muted)
+            Picker("",selection:selection) {
+                if allowSame { Text(emptyLabel).tag("") }
+                ForEach(pickerNames(including:selection.wrappedValue),id:\.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            .labelsHidden()
+            .onChange(of:selection.wrappedValue) { _, _ in app.saveSettings() }
+        }
+    }
+    private func settingField(_ label:String,text:Binding<String>)->some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(label).font(.system(size:9,weight:.bold)).tracking(1.2).foregroundStyle(Brand.muted)
+            TextField("",text:text).textFieldStyle(.roundedBorder).font(.system(size:12))
+        }
+    }
+}

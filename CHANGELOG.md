@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.0
+
+First public release.
+
+- Chat with local models through Ollama, with Talk and Code modes
+- Structured memory with categories, search and suggestions
+- Attach or drag in PDFs, Word files, text, code and images
+- Dictation and optional natural offline voice (Kokoro)
+- Optional web search (off by default)
+- Optional actions: calendar, mail drafts, files, commands, with approval prompts (off by default)
+- Optional picture generation through Draw Things (off by default)
+- First-run setup: choose a folder on the Mac or a USB drive, install the engine and a model
+- Safe Eject for drives
+- One-line installer and GitHub release builds

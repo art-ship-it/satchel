@@ -1,0 +1,265 @@
+// Satchel · ChatScreen.swift
+
+import SwiftUI
+import AppKit
+import Foundation
+import AVFoundation
+import Speech
+import PDFKit
+import Vision
+import ImageIO
+import UserNotifications
+import EventKit
+import ApplicationServices
+import CryptoKit
+import UniformTypeIdentifiers
+
+struct ChatScreen: View {
+
+    @State private var dropTargeted = false
+
+    @EnvironmentObject var app: AppModel
+
+    var body: some View {
+
+        VStack(spacing: 0) {
+
+            if app.messages.isEmpty {
+
+                Spacer()
+
+                VStack(spacing: 15) {
+
+                    ZStack {
+
+                        RoundedRectangle(cornerRadius: 24).fill(Brand.green).frame(width: 76, height: 76)
+
+                        Text("A").font(.system(size: 52, design: .serif)).foregroundStyle(Brand.ivory)
+
+                    }
+
+                    Text("Intelligence, on your terms.")
+
+                        .font(.system(size: 25, weight: .regular, design: .serif)).foregroundStyle(Brand.ink)
+
+                    Text("Private by design. Ready when you are.")
+
+                        .font(.system(size: 13)).foregroundStyle(Brand.muted)
+
+                    Text(app.selectedMode == "Code" ? "CODE MODE · PROGRAMMING & TECHNICAL WORK" : "TALK MODE · EVERYDAY QUESTIONS & IDEAS")
+
+                        .font(.system(size: 9, weight: .semibold)).tracking(1.4).foregroundStyle(Brand.green)
+
+                        .padding(.top, 7)
+
+                }
+
+                Spacer()
+
+            } else {
+
+                ScrollView {
+
+                    LazyVStack(spacing: 18) {
+
+                        ForEach(app.messages) { message in
+
+                            MessageBubble(message: message)
+
+                        }
+
+                        if app.isSending {
+
+                            HStack {
+
+                                ProgressView().controlSize(.small).tint(Brand.accent)
+
+                                Text(app.thinkingLabel).font(.system(size: 12, weight: .medium)).foregroundStyle(Brand.green).lineLimit(2)
+
+                                Spacer()
+
+                                Button("Stop") { app.stopSending() }.buttonStyle(.bordered).controlSize(.small).help("Stop this reply and any action in progress")
+
+                            }.padding(.horizontal, 30)
+
+                        }
+
+                    }
+
+                    .padding(.vertical, 24)
+
+                }
+
+            }
+
+
+
+            if !app.pending.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(app.pending) { item in
+                            PendingAttachmentCard(item: item) { app.removePending(item.id) }
+                        }
+                    }
+                    .padding(.horizontal, 26)
+                    .padding(.vertical, 4)
+                }
+            }
+
+
+
+            if !app.currentChatNotes.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("REMEMBERED FOR THIS CHAT").font(.system(size: 8, weight: .bold)).tracking(1.2).foregroundStyle(Brand.muted)
+                    ForEach(Array(app.currentChatNotes.enumerated()), id: \.offset) { pair in
+                        HStack(spacing: 6) {
+                            Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Brand.accent)
+                            Text(pair.element).font(.system(size: 11)).foregroundStyle(Brand.text).lineLimit(2)
+                            Spacer()
+                            Button { app.removeChatNote(at: pair.offset) } label: {
+                                Image(systemName: "xmark").font(.system(size: 9))
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Brand.muted)
+                        }
+                    }
+                }
+                .padding(.horizontal, 26).padding(.vertical, 4)
+            }
+            if !app.memoryFlash.isEmpty {
+                Text(app.memoryFlash)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Brand.accent)
+                    .padding(.horizontal, 26).padding(.bottom, 4)
+            }
+            ForEach(app.memorySuggestions) { suggestion in
+                HStack(spacing: 10) {
+                    Image(systemName: "brain").foregroundStyle(Brand.accent)
+                    Text("Remember this? \(suggestion.text)")
+                        .font(.system(size: 11)).foregroundStyle(Brand.text).lineLimit(2)
+                    Spacer()
+                    Button("Save") { app.acceptSuggestion(suggestion) }
+                        .buttonStyle(.borderedProminent).tint(Brand.accent).controlSize(.small)
+                    Button("No thanks") { app.dismissSuggestion(suggestion) }
+                        .buttonStyle(.bordered).controlSize(.small)
+                }
+                .padding(.horizontal, 26).padding(.vertical, 6)
+            }
+            VStack(spacing: 9) {
+
+                HStack(spacing: 10) {
+
+                    Button { app.attachFile() } label: {
+
+                        Image(systemName: "paperclip").font(.system(size: 16)).foregroundStyle(Brand.muted)
+
+                    }.buttonStyle(.plain).help("Attach a document")
+
+
+
+                    TextField(app.selectedMode == "Code" ? "Ask Satchel to write or review code…" : "Message Satchel…", text: $app.composer, axis: .vertical)
+
+                        .font(.system(size: 13))
+
+                        .lineLimit(1...5)
+
+                        .textFieldStyle(.plain)
+
+                        .onSubmit { app.sendTapped() }
+
+
+
+                    Button { app.isListening ? app.stopListening() : app.startListening() } label: {
+                        Image(systemName: app.isListening ? "stop.circle.fill" : "mic")
+                            .font(.system(size: 16)).foregroundStyle(app.isListening ? Brand.accent : Brand.muted)
+                    }.buttonStyle(.plain).help(app.isListening ? "Stop dictation" : "Dictate a message")
+
+                    WebModeMenu()
+
+                    Button { app.sendTapped() } label: {
+
+                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+
+                            .frame(width: 34, height: 34).background(Brand.accent, in: RoundedRectangle(cornerRadius: 9))
+
+                    }
+
+                    .buttonStyle(.plain)
+
+                    .disabled(!app.canSend)
+
+                    .opacity(app.canSend ? 1 : 0.45)
+
+                }
+
+                .padding(.horizontal, 13).padding(.vertical, 9)
+
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(Brand.gold.opacity(0.38), lineWidth: 1))
+                if !app.speechInputStatus.isEmpty {
+                    Text(app.speechInputStatus).font(.system(size:10)).foregroundStyle(Brand.muted)
+                        .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,5)
+                }
+
+                Text("Satchel can make mistakes. Check important information.")
+
+                    .font(.system(size: 9)).foregroundStyle(Brand.muted)
+
+            }
+
+            .padding(.horizontal, 26).padding(.top, 12).padding(.bottom, 17)
+
+            .background(Brand.background)
+
+        }
+
+        .onDrop(of: [UTType.fileURL], isTargeted: $dropTargeted) { providers in
+            app.handleDrop(providers)
+        }
+
+        .overlay {
+            if dropTargeted {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Brand.accent, style: StrokeStyle(lineWidth: 2, dash: [9, 6]))
+                    .background(Brand.accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(
+                        VStack(spacing: 6) {
+                            Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 30)).foregroundStyle(Brand.accent)
+                            Text("Drop files to attach them").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.text)
+                        }
+                    )
+                    .padding(10)
+                    .allowsHitTesting(false)
+            }
+        }
+
+    }
+
+}
+
+struct WebModeMenu: View {
+    @EnvironmentObject var app: AppModel
+
+    private var helpText: String {
+        switch app.webMode {
+        case "On": return "Web access: always search the web"
+        case "Off": return "Web access: off (fully offline)"
+        default: return "Web access: search the web when it helps"
+        }
+    }
+
+    var body: some View {
+        Menu {
+            Button("Auto: search when it helps") { app.webMode = "Auto"; app.saveSettings() }
+            Button("Always search the web") { app.webMode = "On"; app.saveSettings() }
+            Button("Off: stay fully offline") { app.webMode = "Off"; app.saveSettings() }
+        } label: {
+            Image(systemName: app.webMode == "Off" ? "wifi.slash" : "globe")
+                .font(.system(size: 15))
+                .foregroundStyle(app.webMode == "Off" ? Brand.muted : Brand.accent)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(helpText)
+    }
+}
