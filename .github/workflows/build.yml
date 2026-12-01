@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-latest
@@ -13,7 +17,7 @@ jobs:
       - name: Compiler version
         run: swiftc --version
       - name: Build the app
-        run: scripts/build_app.sh --package
+        run: bash scripts/build_app.sh --package
       - name: Show what was built
         run: |
           file build/Satchel.app/Contents/MacOS/Satchel
