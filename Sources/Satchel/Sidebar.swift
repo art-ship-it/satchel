@@ -30,9 +30,9 @@ struct Sidebar: View {
 
                 ZStack {
 
-                    RoundedRectangle(cornerRadius: 12).fill(Brand.green).frame(width: 42, height: 42)
+                    Color.clear.frame(width: 42, height: 42)
 
-                    Text("A").font(.system(size: 29, weight: .regular, design: .serif)).foregroundStyle(Brand.ivory)
+                    Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit().frame(width: 52, height: 52)
 
                 }
 

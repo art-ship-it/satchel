@@ -32,9 +32,9 @@ struct ChatScreen: View {
 
                     ZStack {
 
-                        RoundedRectangle(cornerRadius: 24).fill(Brand.green).frame(width: 76, height: 76)
+                        Color.clear.frame(width: 76, height: 76)
 
-                        Text("A").font(.system(size: 52, design: .serif)).foregroundStyle(Brand.ivory)
+                        Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit().frame(width: 92, height: 92)
 
                     }
 
