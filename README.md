@@ -1,4 +1,4 @@
-[README.txt](https://github.com/user-attachments/files/35711357/README.txt)
+
 <div align="center">
 
 <img src="Resources/AppIcon.png" width="120" alt="Satchel icon">
