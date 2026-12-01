@@ -1,0 +1,27 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler version
+        run: swiftc --version
+      - name: Build the app
+        run: scripts/build_app.sh --package
+      - name: Show what was built
+        run: |
+          file build/Satchel.app/Contents/MacOS/Satchel
+          codesign -dv build/Satchel.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Satchel-arm64
+          path: |
+            build/Satchel-arm64.zip
+            build/Satchel-arm64.zip.sha256
+            build/Satchel-arm64.dmg
