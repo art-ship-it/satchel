@@ -18,7 +18,7 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
-        run: scripts/build_app.sh --package
+        run: bash scripts/build_app.sh --package
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
