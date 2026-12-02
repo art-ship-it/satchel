@@ -10,7 +10,7 @@
 # It never asks for an administrator password and does not touch anything outside the folder you choose.
 set -euo pipefail
 
-REPO="${SATCHEL_REPO:-art-ship-it/satche}"
+REPO="${SATCHEL_REPO:-art-ship-it/satchel}"
 DEST="$HOME/Applications"
 OPEN_AFTER=1
 
