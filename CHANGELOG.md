@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- Reads Excel (.xlsx) and PowerPoint (.pptx) files
+- Colour-highlighted code in code blocks
+- Quick Ask is now separate from your chats, with Copy, Open in chat and Clear
+- Voice pitch control for the natural voice
+- Optional Shortcuts action: list and run your Apple Shortcuts, always with approval
+- Settings reorganised into sections with a list on the left
+- Orange satchel icon replaces the old letter badge
+
 ## 1.0.0
 
 First public release.

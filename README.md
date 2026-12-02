@@ -1,4 +1,3 @@
-
 <div align="center">
 
 <img src="Resources/AppIcon.png" width="120" alt="Satchel icon">
@@ -89,12 +88,13 @@ For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose 
 
 | | |
 |---|---|
-| 💬 **Chat** | Streaming replies, saved conversations, rename and search. **Talk** mode for everyday questions and **Code** mode with a code panel. |
+| 💬 **Chat** | Saved conversations, rename and search. **Talk** mode for everyday questions and **Code** mode with a code panel and colour-highlighted code. |
 | 🧠 **Memory** | Things you want Satchel to always remember, with categories, search, editing and suggestions. You are in control of what it keeps. |
-| 📎 **Documents and pictures** | Attach or drag in PDFs, Word files, text, code and images. Pictures are read by a vision model. |
-| 🎙 **Voice** | Dictate with the microphone. Replies can be read aloud with the standard Mac voice or an optional natural offline voice (Kokoro). |
+| 📎 **Documents and pictures** | Attach or drag in PDFs, Word, **Excel** and **PowerPoint** files, text, code and images. Pictures are read by a vision model. |
+| 🎙 **Voice** | Dictate with the microphone. Replies can be read aloud with the standard Mac voice or an optional natural offline voice (Kokoro) with speed and pitch controls. |
+| ⚡ **Quick Ask** | Press **Control + Option + Space** anywhere for a small question bar. It is separate from your chats and is not saved. |
 | 🔎 **Web search** *(optional)* | **Off by default.** If you switch it on, Satchel searches DuckDuckGo and Wikipedia with no account. Only your search words leave the Mac. |
-| 🛠 **Actions** *(optional)* | **Off by default.** Lets Satchel add calendar events, draft emails, work with files in your folder and run commands, and it **always shows what it will do and asks first**. |
+| 🛠 **Actions** *(optional)* | **Off by default.** Lets Satchel add calendar events, draft emails, work with files in your folder, run commands and run your own Shortcuts, and it **always shows what it will do and asks first**. |
 | 🎨 **Pictures from text** *(optional)* | **Off by default.** Connects to the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
 | 🗂 **Your own folder** | One **Satchel Data** folder holds everything. Back it up by copying it. |
 | ⏏ **Safe Eject** | One button saves everything and ejects your drive. |
