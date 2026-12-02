@@ -90,9 +90,9 @@ final class LockedBuffer: @unchecked Sendable {
 }
 
 enum ActionTools {
-    static let readOnly: Set<String> = ["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map"]
+    static let readOnly: Set<String> = ["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map", "list_shortcuts"]
     /// These are always confirmed one by one, even after "Allow for this chat".
-    static let alwaysAsk: Set<String> = ["run_command", "applescript"]
+    static let alwaysAsk: Set<String> = ["run_command", "applescript", "run_shortcut"]
 
     // MARK: what the model is told it can do
 
@@ -137,6 +137,11 @@ enum ActionTools {
         tool("write_file", "Create a text file. It fails if the file already exists unless overwrite is true.",
              [("path", "string", "File path"), ("content", "string", "File contents"), ("overwrite", "boolean", "Replace an existing file")],
              required: ["path", "content"]),
+        tool("list_shortcuts", "List the names of the user's Shortcuts (the Apple Shortcuts app). Use this to find the exact name before running one."),
+        tool("run_shortcut", "Run one of the user's Shortcuts by its exact name, optionally giving it some text as input. Returns any text the shortcut outputs.",
+             [("name", "string", "The exact shortcut name from list_shortcuts"),
+              ("input", "string", "Optional text to give the shortcut as its input")],
+             required: ["name"]),
         tool("screen_text", "Read the text currently visible on the user's screen using on-device OCR."),
         tool("screen_map", "Look at the screen. Lists the visible text with the [x,y] position of each line, so you can choose what to click. Use this before clicking and again afterwards to check the result."),
         tool("screen_click_text", "Click on words visible on the screen, such as a button, link or menu name. Fails if the words are not found or appear more than once and no occurrence is given.",
@@ -187,6 +192,8 @@ enum ActionTools {
         case "list_folder": return "Listing the folder \(s("path"))"
         case "read_file": return "Reading the file \(s("path"))"
         case "write_file": return "Writing the file \(s("path"))"
+        case "list_shortcuts": return "Listing your Shortcuts"
+        case "run_shortcut": return "Running your shortcut “\(s("name"))”"
         case "screen_text": return "Reading the text on your screen"
         case "screen_map": return "Looking at your screen"
         case "screen_click_text": return "Clicking “\(s("text"))” on your screen"
@@ -204,6 +211,7 @@ enum ActionTools {
         switch name {
         case "run_command": return s("command")
         case "applescript": return s("script")
+        case "run_shortcut": return "Shortcut: \(s("name"))\nInput: \(s("input").isEmpty ? "(none)" : s("input"))\n\n(A shortcut can do anything it was built to do, such as send messages or change settings. Only allow shortcuts you trust.)"
         case "write_file": return "Path: \(s("path"))\nReplace existing: \(s("overwrite").isEmpty ? "no" : s("overwrite"))\n\n\(s("content"))"
         case "mail_draft": return "To: \(s("to"))\nSubject: \(s("subject"))\n\n\(s("body"))\n\n(A draft opens in Mail. Nothing is sent until you press Send.)"
         case "calendar_add_event": return "Title: \(s("title"))\nStart: \(s("start"))\nEnd: \(s("end").isEmpty ? "one hour later" : s("end"))\nLocation: \(s("location"))\nNotes: \(s("notes"))"
@@ -249,6 +257,8 @@ enum ActionTools {
         case "list_folder": return listFolder(s("path"))
         case "read_file": return readFile(s("path"))
         case "write_file": return writeFile(path: s("path"), content: s("content"), overwrite: ["true", "1", "yes"].contains(s("overwrite").lowercased()))
+        case "list_shortcuts": return await listShortcuts(holder: holder)
+        case "run_shortcut": return await runShortcut(s("name"), input: s("input"), holder: holder)
         case "screen_text": return await screenText(workspace: workspace, holder: holder)
         case "screen_map": return await screenMap(workspace: workspace, holder: holder)
         case "screen_click_text":
@@ -344,6 +354,29 @@ enum ActionTools {
             return "ERROR: " + clip(out) + hint
         }
         return out.isEmpty ? "Done (the script returned nothing)." : clip(out)
+    }
+
+    static func listShortcuts(holder: ProcessHolder) async -> String {
+        let result = await shell("/usr/bin/shortcuts", ["list"], timeout: 30, holder: holder)
+        let out = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result.status != 0 { return "ERROR: " + clip(out) }
+        return out.isEmpty ? "The user has no shortcuts." : clip(out)
+    }
+
+    static func runShortcut(_ name: String, input: String, holder: ProcessHolder) async -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "ERROR: no shortcut name was given." }
+        var arguments = ["run", trimmed, "--output-path", "-", "--output-type", "public.utf8-plain-text"]
+        var stdin: String? = nil
+        if !input.isEmpty {
+            arguments += ["--input-path", "-"]
+            stdin = input
+        }
+        let result = await shell("/usr/bin/shortcuts", arguments, stdin: stdin, timeout: 120, holder: holder)
+        var out = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result.timedOut { out += "\n[stopped after 120 seconds. The shortcut may be waiting for input on screen.]" }
+        if result.status != 0 { return "ERROR: " + clip(out) }
+        return out.isEmpty ? "The shortcut ran and returned no text." : clip(out)
     }
 
     static func openTarget(_ target: String, holder: ProcessHolder) async -> String {

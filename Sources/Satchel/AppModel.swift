@@ -92,6 +92,8 @@ final class AppModel: ObservableObject {
     @Published var voiceEngine = "Kokoro"
     @Published var kokoroVoice = "bf_emma"
     @Published var kokoroSpeed = 1.0
+    /// Voice pitch in semitones. 0 leaves the voice exactly as Kokoro makes it.
+    @Published var kokoroPitch = 0.0
     @Published var kokoroStatus = "Checking local Kokoro installation…"
     @Published var customColours: [String:String] = [:]
     @Published var selectedTheme = ThemePreset.satchel.rawValue {
@@ -169,6 +171,9 @@ final class AppModel: ObservableObject {
 
     private let speaker = AVSpeechSynthesizer()
     private var audioPlayer: AVAudioPlayer?
+    private var pitchEngine: AVAudioEngine?
+    private var pitchNode: AVAudioPlayerNode?
+    private var pitchFileURL: URL?
 
     // Kokoro stays loaded in a helper process so speech starts quickly.
     private var kokoroProcess: Process?
@@ -766,6 +771,7 @@ final class AppModel: ObservableObject {
         autoSpeakResponses = values["autoSpeakResponses"] == "true"
         kokoroVoice = values["kokoroVoice"] ?? kokoroVoice
         if let speed = values["kokoroSpeed"], let parsed = Double(speed) { kokoroSpeed = min(1.2, max(0.7, parsed)) }
+        if let pitch = values["kokoroPitch"], let parsed = Double(pitch) { kokoroPitch = min(4, max(-4, parsed)) }
         endpoint = AppModel.engineEndpoint   // the engine address is no longer user-editable
         selectedTheme = values["theme"] ?? selectedTheme
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
@@ -806,7 +812,8 @@ final class AppModel: ObservableObject {
             "voiceEnabled": String(voiceEnabled),
             "autoSpeakResponses": String(autoSpeakResponses),
             "kokoroVoice": kokoroVoice,
-            "kokoroSpeed": String(kokoroSpeed)
+            "kokoroSpeed": String(kokoroSpeed),
+            "kokoroPitch": String(kokoroPitch)
         ]
         do {
             let data = try JSONSerialization.data(withJSONObject: values, options: .prettyPrinted)
@@ -2000,6 +2007,86 @@ final class AppModel: ObservableObject {
         return (hasText || !pending.isEmpty) && !reading && !isSending
     }
 
+    // MARK: Quick Ask (its own answers; nothing here touches the main chat)
+
+    @Published var quickAnswer = ""
+    @Published var quickQuestionShown = ""
+    @Published var quickBusy = false
+    private var quickTurns: [[String: Any]] = []
+    private var quickTask: Task<Void, Never>?
+
+    func quickAskSubmit() {
+        let prompt = quickAskQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty, !quickBusy else { return }
+        quickAskQuestion = ""
+        quickQuestionShown = prompt
+        quickAnswer = ""
+        quickBusy = true
+        quickTask = Task { [weak self] in
+            await self?.runQuickAsk(prompt)
+            self?.quickTask = nil
+        }
+    }
+
+    func quickStop() {
+        quickTask?.cancel()
+    }
+
+    func quickNewQuestion() {
+        quickTask?.cancel()
+        quickTurns = []
+        quickAnswer = ""
+        quickQuestionShown = ""
+        quickAskQuestion = ""
+    }
+
+    /// Moves the Quick Ask exchange into a new conversation in the main window.
+    func quickOpenInChat() {
+        guard !quickTurns.isEmpty else { return }
+        newConversation()
+        messages = quickTurns.map { ChatMessage(role: ($0["role"] as? String) ?? "user", content: ($0["content"] as? String) ?? "") }
+        updateCurrentConversation()
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
+    }
+
+    private func runQuickAsk(_ prompt: String) async {
+        defer { quickBusy = false }
+        guard usbAvailable, storageLoaded else {
+            quickAnswer = "Your storage is not connected yet, so I cannot answer."
+            return
+        }
+        if !isReady { await startEngine() }
+        guard isReady else {
+            quickAnswer = "I couldn't connect to the local AI engine."
+            return
+        }
+        let emojiRule = allowEmojis ? "" : " Never use emojis, emoticons or decorative symbols."
+        let memory = memoryPromptBlock(for: prompt)
+        var system = "You are Satchel, a private assistant running on the user's own computer, answering a quick question from a small pop-up. Use British English. Answer directly and keep it short, a few sentences, unless the user asks for more. Never invent facts, and say so when you are unsure. You cannot see the internet or the user's files here." + emojiRule
+        system += "\n\nCURRENT LOCAL DATE AND TIME\n" + currentLocalDateTimeContext()
+        system += "\n\nPERSISTENT MEMORY\n" + memory.system
+        var history: [[String: Any]] = [["role": "system", "content": system]]
+        history += quickTurns.suffix(6)
+        history.append(["role": "user", "content": prompt + memory.reminder])
+        do {
+            var answer = try await chatOnce(model: modelName, messages: history, options: ["num_ctx": contextTokens], timeout: 300)
+            answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !allowEmojis { answer = EmojiFilter.strip(answer) }
+            if answer.isEmpty { answer = "The model returned nothing. Try asking again." }
+            quickAnswer = answer
+            quickTurns.append(["role": "user", "content": prompt])
+            quickTurns.append(["role": "assistant", "content": answer])
+            if quickTurns.count > 12 { quickTurns.removeFirst(quickTurns.count - 12) }
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                quickAnswer = "Stopped."
+            } else {
+                quickAnswer = "I couldn't complete that. \(error.localizedDescription)"
+            }
+        }
+    }
+
     func sendTapped() {
         guard sendTask == nil else { return }
         sendTask = Task { [weak self] in
@@ -2627,7 +2714,7 @@ final class AppModel: ObservableObject {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         var types: [UTType] = [.plainText, .sourceCode, .json, .pdf, .rtf, .image, .commaSeparatedText, .html, .xml]
-        for ext in ["md", "docx", "doc", "odt", "log", "yaml", "yml", "toml"] {
+        for ext in ["md", "docx", "doc", "odt", "xlsx", "xlsm", "pptx", "log", "yaml", "yml", "toml"] {
             if let type = UTType(filenameExtension: ext) { types.append(type) }
         }
         panel.allowedContentTypes = types
@@ -3141,20 +3228,62 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Plays one chunk through a pitch shifter. Only used when the pitch setting is not zero.
+    private func playWithPitch(_ data: Data) throws -> TimeInterval {
+        stopPitchEngine()
+        let folder = root.appendingPathComponent("Logs")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("speech-\(UUID().uuidString).wav")
+        try data.write(to: url)
+        pitchFileURL = url
+        let file = try AVAudioFile(forReading: url)
+        let engine = AVAudioEngine()
+        let node = AVAudioPlayerNode()
+        let unit = AVAudioUnitTimePitch()
+        unit.pitch = Float(min(4, max(-4, kokoroPitch)) * 100)
+        engine.attach(node)
+        engine.attach(unit)
+        engine.connect(node, to: unit, format: file.processingFormat)
+        engine.connect(unit, to: engine.mainMixerNode, format: file.processingFormat)
+        node.scheduleFile(file, at: nil)
+        try engine.start()
+        node.play()
+        pitchEngine = engine
+        pitchNode = node
+        return Double(file.length) / file.processingFormat.sampleRate
+    }
+
+    private func stopPitchEngine() {
+        pitchNode?.stop()
+        pitchEngine?.stop()
+        pitchNode = nil
+        pitchEngine = nil
+        if let url = pitchFileURL { try? FileManager.default.removeItem(at: url) }
+        pitchFileURL = nil
+    }
+
     private func playNextSpeechChunk() {
         guard !speechChunks.isEmpty else {
             speechPlaybackTask = nil
             audioPlayer = nil
+            stopPitchEngine()
             return
         }
         let data = speechChunks.removeFirst()
         do {
-            let player = try AVAudioPlayer(data: data)
-            audioPlayer = player
-            player.prepareToPlay()
-            player.play()
+            var wait: TimeInterval
+            if abs(kokoroPitch) >= 0.05 {
+                audioPlayer = nil
+                wait = try playWithPitch(data)
+            } else {
+                stopPitchEngine()
+                let player = try AVAudioPlayer(data: data)
+                audioPlayer = player
+                player.prepareToPlay()
+                player.play()
+                wait = player.duration
+            }
             kokoroStatus = "Speaking with Kokoro · \(kokoroVoice)"
-            let wait = player.duration
             speechPlaybackTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000) + 30_000_000)
                 guard !Task.isCancelled else { return }
@@ -3177,6 +3306,7 @@ final class AppModel: ObservableObject {
         speechPlaybackTask = nil
         audioPlayer?.stop()
         audioPlayer = nil
+        stopPitchEngine()
         speechChunks.removeAll()
         pendingSpeech = nil
         if !currentSpeechID.isEmpty, let input = kokoroInput, kokoroProcess?.isRunning == true {

@@ -43,7 +43,7 @@ final class GlobalQuickAccess {
     private func showPanel() {
         guard let appModel else { return }
         if panel == nil {
-            let window = NSPanel(contentRect:NSRect(x:0,y:0,width:620,height:190),
+            let window = NSPanel(contentRect:NSRect(x:0,y:0,width:620,height:360),
                 styleMask:[.titled,.fullSizeContentView],
                 backing:.buffered,defer:false)
             window.title = "Satchel Quick Ask"
@@ -85,33 +85,55 @@ struct QuickAskView: View {
                 Image(systemName:"magnifyingglass").foregroundStyle(Brand.muted)
                 TextField("Ask anything…",text:$app.quickAskQuestion)
                     .textFieldStyle(.plain).font(.system(size:16))
-                    .onSubmit { submit() }
-                Button(action:submit) {
+                    .onSubmit { app.quickAskSubmit() }
+                Button(action:{ app.quickAskSubmit() }) {
                     Image(systemName:"arrow.up").font(.system(size:12,weight:.bold))
                         .foregroundStyle(Brand.buttonText).frame(width:32,height:32)
                         .background(Brand.accent,in:RoundedRectangle(cornerRadius:9))
-                }.buttonStyle(.plain).disabled(app.quickAskQuestion.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || app.isSending)
+                }.buttonStyle(.plain).disabled(app.quickAskQuestion.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || app.quickBusy)
             }
             .padding(12).background(Brand.surface,in:RoundedRectangle(cornerRadius:12))
             .overlay(RoundedRectangle(cornerRadius:12).stroke(Brand.border,lineWidth:1))
-            if app.isSending {
-                HStack(spacing:8) { ProgressView().controlSize(.small).tint(Brand.accent); Text("Thinking locally…").font(.system(size:10)).foregroundStyle(Brand.muted) }
-            } else if let answer = app.messages.last(where:{$0.role == "assistant"})?.content {
-                Text(answer).font(.system(size:11)).foregroundStyle(Brand.text).lineLimit(3)
+            if app.quickBusy {
+                HStack(spacing:8) {
+                    ProgressView().controlSize(.small).tint(Brand.accent)
+                    Text("Thinking locally…").font(.system(size:10)).foregroundStyle(Brand.muted)
+                    Spacer()
+                    Button("Stop") { app.quickStop() }.buttonStyle(.plain).font(.system(size:10,weight:.semibold)).foregroundStyle(Brand.accent)
+                }
+            } else if !app.quickAnswer.isEmpty {
+                VStack(alignment:.leading,spacing:8) {
+                    if !app.quickQuestionShown.isEmpty {
+                        Text(app.quickQuestionShown).font(.system(size:10,weight:.semibold)).foregroundStyle(Brand.muted).lineLimit(2)
+                    }
+                    ScrollView {
+                        Text(app.quickAnswer).font(.system(size:12)).foregroundStyle(Brand.text)
+                            .textSelection(.enabled)
+                            .frame(maxWidth:.infinity,alignment:.leading)
+                    }
+                    .frame(maxHeight:.infinity)
+                    HStack(spacing:14) {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(app.quickAnswer,forType:.string)
+                        } label: { Label("Copy",systemImage:"doc.on.doc") }
+                        Button {
+                            app.quickOpenInChat()
+                            close()
+                        } label: { Label("Open in chat",systemImage:"bubble.left.and.bubble.right") }
+                        Button {
+                            app.quickNewQuestion()
+                        } label: { Label("Clear",systemImage:"arrow.counterclockwise") }
+                        Spacer()
+                    }
+                    .buttonStyle(.plain).font(.system(size:10,weight:.semibold)).foregroundStyle(Brand.accent)
+                }
             } else {
-                Text("Control + Option + Space to open this bar again").font(.system(size:10)).foregroundStyle(Brand.muted)
+                Text("Control + Option + Space to open this bar again. Quick Ask is separate from your chats and is not saved.").font(.system(size:10)).foregroundStyle(Brand.muted)
             }
         }
         .padding(18).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
         .background(Brand.background)
         .onExitCommand(perform:close)
-    }
-
-    private func submit() {
-        let prompt = app.quickAskQuestion.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !prompt.isEmpty, !app.isSending else { return }
-        app.composer = prompt
-        app.quickAskQuestion = ""
-        app.sendTapped()
     }
 }

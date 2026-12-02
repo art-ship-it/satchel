@@ -18,12 +18,77 @@ struct SettingsScreen: View {
     @EnvironmentObject var app: AppModel
     @State private var customModel = ""
     private let columns = [GridItem(.adaptive(minimum:190),spacing:12)]
+    enum SettingsTab: String, CaseIterable, Identifiable {
+        case appearance = "Appearance"
+        case chat = "Chat"
+        case models = "AI models"
+        case voice = "Voice"
+        case control = "Computer control"
+        case storage = "Storage and privacy"
+        var id: String { rawValue }
+        var icon: String {
+            switch self {
+            case .appearance: return "paintpalette"
+            case .chat: return "bubble.left.and.bubble.right"
+            case .models: return "cpu"
+            case .voice: return "waveform"
+            case .control: return "cursorarrow.click.2"
+            case .storage: return "lock.shield"
+            }
+        }
+        var blurb: String {
+            switch self {
+            case .appearance: return "Themes, colours and the app icon."
+            case .chat: return "How answers are written, how web search behaves and the quick question bar."
+            case .models: return "Which model does which job, and the engine that runs them."
+            case .voice: return "Speaking replies aloud, the voice, speed and pitch."
+            case .control: return "What the assistant may do on this Mac, always with your approval."
+            case .storage: return "Where your data lives and what leaves this Mac."
+            }
+        }
+    }
+    @State private var tab: SettingsTab = .appearance
+
+    private static func tab(for title:String)->SettingsTab {
+        if title.hasPrefix("THEMES") || title.hasPrefix("CUSTOM") || title.hasPrefix("APPLICATION") { return .appearance }
+        if title.hasPrefix("VOICE") { return .voice }
+        if title.hasPrefix("CHAT") || title.hasPrefix("QUICK") { return .chat }
+        if title.hasPrefix("AI MODELS") || title.hasPrefix("LOCAL AI") { return .models }
+        if title.hasPrefix("COMPUTER") { return .control }
+        return .storage
+    }
+
+    private var categoryList: some View {
+        VStack(alignment:.leading,spacing:4) {
+            Text("SETTINGS").font(.system(size:10,weight:.bold)).tracking(1.4).foregroundStyle(Brand.muted).padding(.horizontal,12).padding(.bottom,8)
+            ForEach(SettingsTab.allCases) { item in
+                Button { tab = item } label: {
+                    HStack(spacing:10) {
+                        Image(systemName:item.icon).font(.system(size:13)).frame(width:20)
+                        Text(item.rawValue).font(.system(size:13,weight:tab == item ? .semibold : .regular))
+                        Spacer()
+                    }
+                    .foregroundStyle(tab == item ? Brand.accent : Brand.text)
+                    .padding(.horizontal,12).padding(.vertical,9)
+                    .background(tab == item ? Brand.accent.opacity(0.14) : Color.clear,in:RoundedRectangle(cornerRadius:10))
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(14).frame(width:210)
+        .background(Brand.surface.opacity(0.5))
+    }
+
     var body: some View {
-        ScrollView {
+        HStack(spacing:0) {
+            categoryList
+            Rectangle().fill(Brand.border.opacity(0.7)).frame(width:1)
+            ScrollView {
             VStack(alignment:.leading,spacing:20) {
                 VStack(alignment:.leading,spacing:5) {
-                    Text("Personalise Satchel").font(.system(size:26,weight:.semibold,design:.rounded)).foregroundStyle(Brand.text)
-                    Text("Make the interface feel exactly right. Your preferences stay in your Satchel folder.").font(.system(size:12)).foregroundStyle(Brand.muted)
+                    Text(tab.rawValue).font(.system(size:26,weight:.semibold,design:.rounded)).foregroundStyle(Brand.text)
+                    Text(tab.blurb).font(.system(size:12)).foregroundStyle(Brand.muted)
                 }
                 section("THEMES", subtitle:"Choose a coordinated palette. Text, surfaces, controls and accents are designed to work together.") {
                     LazyVGrid(columns:columns,spacing:12) { ForEach(ThemePreset.allCases) { preset in themeCard(preset) } }
@@ -79,6 +144,15 @@ struct SettingsScreen: View {
                         Slider(value:$app.kokoroSpeed,in:0.7...1.2,step:0.05)
                             .tint(Brand.accent).onChange(of:app.kokoroSpeed) { _, _ in app.saveSettings() }
                     }
+                    VStack(alignment:.leading,spacing:5) {
+                        HStack {
+                            Text("Voice pitch").font(.system(size:12,weight:.medium)).foregroundStyle(Brand.text)
+                            Spacer()
+                            Text(app.kokoroPitch == 0 ? "Natural" : String(format:"%+.1f",app.kokoroPitch)).font(.system(size:11,weight:.regular,design:.monospaced)).foregroundStyle(Brand.muted)
+                        }
+                        Slider(value:$app.kokoroPitch,in:-4...4,step:0.5)
+                            .tint(Brand.accent).onChange(of:app.kokoroPitch) { _, _ in app.saveSettings() }
+                    }
                     HStack(spacing:10) {
                         Button("Preview selected voice") { app.previewKokoroVoice() }
                             .buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
@@ -94,7 +168,7 @@ struct SettingsScreen: View {
                     Label(app.kokoroReady ? "Kokoro model and runtime installed" : "Kokoro runtime not yet installed",systemImage:app.kokoroReady ? "checkmark.circle.fill":"exclamationmark.triangle.fill")
                         .font(.system(size:11,weight:.medium)).foregroundStyle(app.kokoroReady ? Brand.accent:.orange)
                     Text(app.kokoroStatus).font(.system(size:10)).foregroundStyle(Brand.muted).textSelection(.enabled)
-                    Text("Pitch control is not exposed by this Kokoro model. Voice pitch remains unchanged; speed is adjustable.")
+                    Text("Pitch makes the voice higher or lower without changing its speed. Natural leaves the voice exactly as Kokoro makes it. Apple speech ignores this setting.")
                         .font(.system(size:10)).foregroundStyle(Brand.muted)
                 }
                 Group {
@@ -243,17 +317,20 @@ struct SettingsScreen: View {
                 }
                 Text(app.status).font(.system(size:10)).foregroundStyle(Brand.muted)
             }.padding(26)
+            }
         }.background(Brand.background)
             .onAppear { Task { await app.refreshInstalledModels() } }
     }
-    private func section<Content:View>(_ title:String,subtitle:String,@ViewBuilder content:()->Content)->some View {
-        VStack(alignment:.leading,spacing:12) {
-            Text(title).font(.system(size:10,weight:.bold)).tracking(1.4).foregroundStyle(Brand.muted)
-            Text(subtitle).font(.system(size:11)).foregroundStyle(Brand.muted)
-            content()
-        }.padding(16).frame(maxWidth:.infinity,alignment:.leading)
-            .background(Brand.surface,in:RoundedRectangle(cornerRadius:15))
-            .overlay(RoundedRectangle(cornerRadius:15).stroke(Brand.border.opacity(0.8),lineWidth:1))
+    @ViewBuilder private func section<Content:View>(_ title:String,subtitle:String,@ViewBuilder content:()->Content)->some View {
+        if SettingsScreen.tab(for: title) == tab {
+            VStack(alignment:.leading,spacing:12) {
+                Text(title).font(.system(size:10,weight:.bold)).tracking(1.4).foregroundStyle(Brand.muted)
+                Text(subtitle).font(.system(size:11)).foregroundStyle(Brand.muted)
+                content()
+            }.padding(16).frame(maxWidth:.infinity,alignment:.leading)
+                .background(Brand.surface,in:RoundedRectangle(cornerRadius:15))
+                .overlay(RoundedRectangle(cornerRadius:15).stroke(Brand.border.opacity(0.8),lineWidth:1))
+        }
     }
     @ViewBuilder private func themeCard(_ preset:ThemePreset)->some View {
         let p=preset.palette; let selected=app.selectedTheme==preset.rawValue
