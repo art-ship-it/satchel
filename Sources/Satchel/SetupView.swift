@@ -132,6 +132,9 @@ struct SetupView: View {
             Text("Setup takes a few minutes and needs the internet once, to download the engine and a language model. It never asks for an administrator password.")
                 .font(.system(size: 12)).foregroundStyle(Brand.muted)
             primaryButton("Get started") { app.setupStep = .location }
+            if app.setupAlreadyDone {
+                Button("Back to Satchel") { app.leaveSetup() }.buttonStyle(.link)
+            }
         }
     }
 

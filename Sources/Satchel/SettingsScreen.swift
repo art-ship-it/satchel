@@ -17,6 +17,7 @@ import UniformTypeIdentifiers
 struct SettingsScreen: View {
     @EnvironmentObject var app: AppModel
     @State private var customModel = ""
+    @State private var deleteConfirmation = ""
     private let columns = [GridItem(.adaptive(minimum:190),spacing:12)]
     enum SettingsTab: String, CaseIterable, Identifiable {
         case appearance = "Appearance"
@@ -25,6 +26,7 @@ struct SettingsScreen: View {
         case voice = "Voice"
         case control = "Computer control"
         case storage = "Storage and privacy"
+        case danger = "Danger zone"
         var id: String { rawValue }
         var icon: String {
             switch self {
@@ -34,6 +36,7 @@ struct SettingsScreen: View {
             case .voice: return "waveform"
             case .control: return "cursorarrow.click.2"
             case .storage: return "lock.shield"
+            case .danger: return "exclamationmark.triangle"
             }
         }
         var blurb: String {
@@ -44,6 +47,7 @@ struct SettingsScreen: View {
             case .voice: return "Speaking replies aloud, the voice, speed and pitch."
             case .control: return "What the assistant may do on this Mac, always with your approval."
             case .storage: return "Where your data lives and what leaves this Mac."
+            case .danger: return "Permanent actions that cannot be undone."
             }
         }
     }
@@ -55,6 +59,7 @@ struct SettingsScreen: View {
         if title.hasPrefix("CHAT") || title.hasPrefix("QUICK") { return .chat }
         if title.hasPrefix("AI MODELS") || title.hasPrefix("LOCAL AI") { return .models }
         if title.hasPrefix("COMPUTER") { return .control }
+        if title.hasPrefix("DANGER") { return .danger }
         return .storage
     }
 
@@ -314,6 +319,26 @@ struct SettingsScreen: View {
                     }
                     Text("Satchel uses the internet only when you ask: downloading the engine, models and voice, and web search if you leave it on. It never asks for an administrator password.")
                         .font(.system(size:11)).foregroundStyle(Brand.muted)
+                }
+                section("DANGER ZONE",subtitle:"Permanent actions. There is no undo, and nothing goes to the Bin.") {
+                    VStack(alignment:.leading,spacing:10) {
+                        Text("Delete Satchel and everything it has stored").font(.system(size:13,weight:.semibold)).foregroundStyle(Color.red)
+                        Text("This permanently deletes your Satchel folder (every chat, memory, document, picture, model, the engine and the voice), the Satchel app itself, and its settings, caches and permission records on this Mac.")
+                            .font(.system(size:11)).foregroundStyle(Brand.muted)
+                        Text(app.workspacePath).font(.system(size:11,design:.monospaced)).foregroundStyle(Brand.text).textSelection(.enabled)
+                        Text("Back up anything you want to keep first. Apps such as Draw Things keep their own files, which Satchel cannot remove.")
+                            .font(.system(size:11)).foregroundStyle(Brand.muted)
+                        TextField("Type DELETE to unlock the button",text:$deleteConfirmation)
+                            .textFieldStyle(.roundedBorder).frame(maxWidth:280)
+                        Button { app.deleteEverything() } label: {
+                            Label(app.dangerBusy ? "Deleting…" : "Delete Satchel and all its files",systemImage:"trash")
+                        }
+                        .buttonStyle(.borderedProminent).tint(.red)
+                        .disabled(deleteConfirmation != "DELETE" || app.dangerBusy)
+                        if !app.dangerMessage.isEmpty {
+                            Text(app.dangerMessage).font(.system(size:11)).foregroundStyle(Color.orange)
+                        }
+                    }
                 }
                 Text(app.status).font(.system(size:10)).foregroundStyle(Brand.muted)
             }.padding(26)

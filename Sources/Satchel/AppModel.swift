@@ -139,6 +139,8 @@ final class AppModel: ObservableObject {
     @Published var drives: [DriveInfo] = []
     @Published var voiceInstalling = false
     @Published var voiceLog = ""
+    @Published var dangerBusy = false
+    @Published var dangerMessage = ""
     private var activeDownload: DownloadWithProgress?
     private let setupHolder = ProcessHolder()
     private var voiceInstallProcess: Process?
@@ -574,8 +576,113 @@ final class AppModel: ObservableObject {
     func restartSetup() {
         setupError = ""
         setupMessage = ""
-        setupStep = workspaceChosen ? .engine : .welcome
+        setupStep = .welcome
         needsSetup = true
+    }
+
+    /// True once setup has been completed in the current folder, so the welcome page can offer a way back.
+    var setupAlreadyDone: Bool {
+        workspaceChosen && FileManager.default.fileExists(atPath: setupMarkerURL.path)
+    }
+
+    func leaveSetup() {
+        needsSetup = false
+    }
+
+    // MARK: danger zone
+
+    /// True only for a folder that is clearly Satchel's own, so a mistake can never wipe a whole drive or a personal folder.
+    private var workspaceLooksSafeToDelete: Bool {
+        let name = root.lastPathComponent
+        guard name == WorkspaceLocation.folderName || name == "Satchel" else { return false }
+        let fm = FileManager.default
+        return fm.fileExists(atPath: root.appendingPathComponent("Configuration").path)
+            || fm.fileExists(atPath: root.appendingPathComponent("Conversations").path)
+    }
+
+    /// Things Satchel leaves in the Mac's own Library, outside its data folder.
+    private var macLeftoverItems: [URL] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let id = Bundle.main.bundleIdentifier ?? "app.satchel.Satchel"
+        return [
+            home.appendingPathComponent("Library/Preferences/\(id).plist"),
+            home.appendingPathComponent("Library/Caches/\(id)"),
+            home.appendingPathComponent("Library/HTTPStorages/\(id)"),
+            home.appendingPathComponent("Library/HTTPStorages/\(id).binarycookies"),
+            home.appendingPathComponent("Library/Saved Application State/\(id).savedState"),
+            home.appendingPathComponent("Library/WebKit/\(id)")
+        ]
+    }
+
+    /// Permanently deletes the data folder, the app and everything Satchel left on this Mac, then quits.
+    func deleteEverything() {
+        guard !dangerBusy else { return }
+        guard workspaceChosen, workspaceLooksSafeToDelete else {
+            dangerMessage = "Satchel could not confirm which folder is its own, so nothing was deleted. You can delete the \(WorkspaceLocation.folderName) folder and the app yourself in Finder."
+            return
+        }
+        let appURL = Bundle.main.bundleURL
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Delete Satchel and all its files?"
+        alert.informativeText = "This permanently deletes:\n\n\u{2022} \(root.path)\n   (all chats, memory, documents, pictures, models, the engine and the voice)\n\u{2022} \(appURL.path)\n   (the app itself)\n\u{2022} Satchel's settings, caches and permission records on this Mac\n\nThere is no undo and nothing goes to the Bin."
+        alert.addButton(withTitle: "Delete everything")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        dangerBusy = true
+        dangerMessage = "Stopping Satchel…"
+        isEjecting = true
+        Task { @MainActor in
+            stopListening()
+            stopSpeaking()
+            stopKokoroServer()
+            await stopEngineGracefully(timeout: 6)
+            performWipeAndQuit(appURL: appURL)
+        }
+    }
+
+    /// Runs without any waiting, so no autosave can recreate a file after it has been deleted.
+    private func performWipeAndQuit(appURL: URL) {
+        let fm = FileManager.default
+        var problems: [String] = []
+        let dataFolder = root
+        do { try fm.removeItem(at: dataFolder) } catch { problems.append("The data folder could not be fully deleted: \(error.localizedDescription)") }
+
+        let id = Bundle.main.bundleIdentifier ?? "app.satchel.Satchel"
+        UserDefaults.standard.removePersistentDomain(forName: id)
+        UserDefaults.standard.synchronize()
+        for url in macLeftoverItems where fm.fileExists(atPath: url.path) { try? fm.removeItem(at: url) }
+
+        // Forget the microphone, speech, calendar and automation permissions macOS recorded for Satchel.
+        let reset = Process()
+        reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        reset.arguments = ["reset", "All", id]
+        reset.standardOutput = FileHandle.nullDevice
+        reset.standardError = FileHandle.nullDevice
+        if (try? reset.run()) != nil { reset.waitUntilExit() }
+
+        do {
+            try fm.removeItem(at: appURL)
+        } catch {
+            if (try? fm.trashItem(at: appURL, resultingItemURL: nil)) == nil {
+                problems.append("The app itself could not be deleted (\(appURL.path)). Drag it to the Bin yourself.")
+            }
+        }
+
+        let done = NSAlert()
+        if problems.isEmpty {
+            done.messageText = "Satchel has been deleted"
+            done.informativeText = "Its folder, settings and permission records are gone and the app has been removed. Satchel will now quit."
+        } else {
+            done.alertStyle = .warning
+            done.messageText = "Satchel was mostly deleted"
+            done.informativeText = problems.joined(separator: "\n\n") + "\n\nSatchel will now quit."
+        }
+        done.addButton(withTitle: "Quit")
+        done.runModal()
+        exit(0)
     }
 
     func revealWorkspace() {
