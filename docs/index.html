@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satchel: a private AI assistant for your Mac</title>
+<meta name="description" content="Satchel runs an AI assistant on your own Mac, or on a USB stick you carry with you. No account, no cloud, nothing sent anywhere. Free and open source.">
+<meta name="theme-color" content="#F26A1B">
+<meta property="og:title" content="Satchel: a private AI assistant for your Mac">
+<meta property="og:description" content="Runs on your Mac or a USB stick. No account, no cloud, nothing sent anywhere.">
+<meta property="og:image" content="https://art-ship-it.github.io/satchel/assets/icon-512.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --mist: #EEF1F5;
+  --mist-deep: #E1E6ED;
+  --paper: #FFFFFF;
+  --ink: #131C2E;
+  --ink-soft: #4A5568;
+  --orange: #F26A1B;
+  --orange-deep: #B8470C;
+  --leather: #2B1B13;
+  --leather-light: #3B271C;
+  --tan: #E9B98A;
+  --tan-soft: #C9A07A;
+
+  --display: "Avenir Next", "Avenir", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --text: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --gutter: clamp(20px, 5vw, 56px);
+  --max: 1180px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: var(--orange-deep); text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.on-leather :focus-visible { outline-color: var(--tan); }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+
+h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-weight: 800; font-size: clamp(3rem, 7.4vw, 6.4rem); line-height: 0.95; letter-spacing: -0.04em; }
+h2 { font-weight: 800; font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.02; letter-spacing: -0.035em; }
+h3 { font-weight: 700; font-size: 1.25rem; line-height: 1.25; }
+p { margin: 0; }
+.measure { max-width: 34em; }
+
+/* ------------------------------------------------------------------ stitching, the one structural device */
+.stitch {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--stitch, var(--orange)) 0 9px, transparent 9px 16px);
+  border: 0;
+  margin: 0;
+}
+.on-leather { --stitch: var(--tan-soft); }
+
+/* ------------------------------------------------------------------ top bar */
+.bar { position: absolute; inset: 0 0 auto 0; z-index: 5; }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.brand { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.brand img { width: 38px; height: 38px; border-radius: 9px; }
+.bar nav { display: flex; gap: clamp(14px, 3vw, 30px); align-items: center; font-family: var(--display); font-weight: 600; font-size: 0.98rem; }
+.bar nav a { color: var(--ink); text-decoration: none; }
+.bar nav a:hover { color: var(--orange-deep); }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: var(--paper) !important;
+  padding: 9px 18px; border-radius: 999px; font-weight: 700;
+}
+.pill:hover { background: var(--orange-deep); }
+@media (max-width: 720px) { .bar nav a:not(.pill) { display: none; } }
+
+/* ------------------------------------------------------------------ hero */
+.hero { position: relative; padding: 148px 0 96px; overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.lead { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.55; color: var(--ink-soft); margin-top: 26px; max-width: 29em; }
+.hero .stitch { margin-top: 34px; width: min(240px, 60%); }
+
+/* The tag: the install command, hanging from a string. */
+.tag-wrap { margin-top: 38px; transform-origin: 38px 0; animation: sway 3.2s cubic-bezier(.3,.6,.35,1) 0.4s 1 both; max-width: 560px; }
+@keyframes sway {
+  0%   { transform: rotate(-4.5deg); }
+  22%  { transform: rotate(3.2deg); }
+  46%  { transform: rotate(-1.9deg); }
+  68%  { transform: rotate(1deg); }
+  100% { transform: rotate(0); }
+}
+.string { height: 38px; width: 100%; }
+.string svg { width: 80px; height: 38px; overflow: visible; }
+.tag {
+  position: relative;
+  margin-top: -6px;
+  background: var(--orange);
+  color: var(--ink);
+  padding: 26px 28px 26px 74px;
+  clip-path: polygon(46px 0, 100% 0, 100% 100%, 46px 100%, 0 50%);
+  border-radius: 6px;
+}
+.tag::before { /* hole */
+  content: ""; position: absolute; left: 34px; top: 50%; width: 17px; height: 17px; margin-top: -8px;
+  border-radius: 50%; background: var(--mist); box-shadow: inset 0 2px 3px rgba(0,0,0,.35);
+}
+.tag::after { /* stitches */
+  content: ""; position: absolute; inset: 10px 10px 10px 58px;
+  border: 2px dashed rgba(255, 238, 214, .8); border-radius: 4px; pointer-events: none;
+}
+.tag h2 { font-size: 1.5rem; letter-spacing: -0.02em; font-weight: 800; }
+.tag p { font-family: var(--display); font-size: .98rem; margin: 4px 0 14px; font-weight: 500; }
+.cmd {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--leather); color: #FDE9D2;
+  border-radius: 10px; padding: 14px 14px 14px 16px;
+}
+.cmd code { flex: 1; font-family: var(--mono); font-size: .8rem; line-height: 1.55; word-break: break-all; white-space: pre-wrap; user-select: all; }
+.copy {
+  flex: none; font-family: var(--display); font-weight: 700; font-size: .85rem;
+  background: var(--orange); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+}
+.copy:hover { background: #FF8442; }
+.copy[data-done="true"] { background: #BFE3B4; }
+.hero-links { margin-top: 20px; font-family: var(--display); font-weight: 600; font-size: 1rem; display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.platform-note {
+  display: none; margin-top: 16px; padding: 10px 14px; border-left: 4px solid var(--orange);
+  background: var(--paper); font-family: var(--display); font-size: .92rem; max-width: 560px;
+}
+
+/* window frame for real screenshots */
+.window {
+  background: var(--ink); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 60px -28px rgba(19, 28, 46, .55), 0 2px 0 rgba(255,255,255,.5) inset;
+  margin: 0;
+}
+.window .dots { display: flex; gap: 7px; padding: 11px 14px; background: #1E2A42; }
+.window .dots i { width: 11px; height: 11px; border-radius: 50%; background: #FF5F57; }
+.window .dots i:nth-child(2) { background: #FEBC2E; }
+.window .dots i:nth-child(3) { background: #28C840; }
+.window img { width: 100%; height: auto; }
+.hero .window { transform: translateX(2%); }
+@media (max-width: 900px) {
+  .hero { padding-top: 120px; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero .window { transform: none; }
+}
+
+/* ------------------------------------------------------------------ leather: privacy */
+.leather { background: var(--leather); color: #F6E7D6; padding: 104px 0; }
+.leather a { color: var(--tan); }
+.leather a:hover { color: #fff; }
+.leather h2 { color: #FFF3E4; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 56px; }
+.three > div { padding: 0 clamp(14px, 3vw, 34px); border-left: 2px dashed var(--tan-soft); }
+.three > div:first-child { border-left: 0; padding-left: 0; }
+.three strong { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.3vw, 2.7rem); line-height: 1; letter-spacing: -0.035em; color: var(--paper); }
+.three span { display: block; margin-top: 12px; color: #E7CFB5; font-size: 1.02rem; line-height: 1.5; }
+@media (max-width: 760px) {
+  .three { grid-template-columns: 1fr; gap: 28px; }
+  .three > div { border-left: 0; padding: 0; border-top: 2px dashed var(--tan-soft); padding-top: 22px; }
+  .three > div:first-child { border-top: 0; padding-top: 0; }
+}
+.ledger { margin-top: 76px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 6vw, 88px); }
+.ledger dl { margin: 0; }
+.ledger dl > div { padding: 20px 0; border-top: 2px dashed var(--tan-soft); display: grid; grid-template-columns: 11.5em 1fr; gap: 18px; }
+.ledger dl > div:last-child { border-bottom: 2px dashed var(--tan-soft); }
+.ledger dt { font-family: var(--display); font-weight: 700; color: #FFF3E4; }
+.ledger dd { margin: 0; color: #E7CFB5; font-size: 1.02rem; }
+@media (max-width: 860px) { .ledger { grid-template-columns: 1fr; } .ledger dl > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ------------------------------------------------------------------ features */
+.section { padding: 104px 0; }
+.feature-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: start; margin-top: 56px; }
+.features { margin: 0; }
+.features > div { padding: 22px 0; border-top: 2px solid var(--ink); }
+.features > div:last-child { border-bottom: 2px solid var(--ink); }
+.features dt { font-family: var(--display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.02em; }
+.features dd { margin: 6px 0 0; color: var(--ink-soft); font-size: 1.02rem; }
+.optional { font-family: var(--display); font-size: .78rem; font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 2px 9px; margin-left: 8px; vertical-align: middle; }
+.shots { display: grid; gap: 26px; position: sticky; top: 28px; }
+.shots .window:nth-child(2) { margin-left: 9%; }
+.shots .window:nth-child(1) { margin-right: 9%; }
+@media (max-width: 900px) { .feature-grid { grid-template-columns: 1fr; } .shots { position: static; } }
+
+/* ------------------------------------------------------------------ mac or usb */
+.where { background: var(--mist-deep); }
+.where-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 48px); margin-top: 52px; }
+.panel { background: var(--paper); border-radius: 22px; padding: clamp(24px, 3.4vw, 40px); position: relative; }
+.panel::after { content: ""; position: absolute; inset: 9px; border: 2px dashed rgba(242, 106, 27, .45); border-radius: 15px; pointer-events: none; }
+.panel svg { width: 190px; height: 118px; margin-bottom: 20px; }
+.panel ul { margin: 14px 0 0; padding-left: 1.1em; color: var(--ink-soft); font-size: 1.02rem; }
+.panel li { margin: 6px 0; }
+.where p.note { margin-top: 36px; font-family: var(--display); font-weight: 600; font-size: 1.05rem; max-width: 40em; }
+@media (max-width: 760px) { .where-grid { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------------ install */
+.steps { list-style: none; margin: 54px 0 0; padding: 0; display: grid; gap: 0; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 74px 1fr; gap: 18px; padding: 28px 0; border-top: 2px dashed var(--orange); counter-increment: step; }
+.steps li:last-child { border-bottom: 2px dashed var(--orange); }
+.steps li::before { content: counter(step); font-family: var(--display); font-weight: 800; font-size: 3.4rem; line-height: .9; letter-spacing: -0.05em; color: var(--orange); }
+.steps h3 { margin-bottom: 6px; font-size: 1.35rem; }
+.steps p { color: var(--ink-soft); max-width: 38em; font-size: 1.04rem; }
+.steps .cmd { margin-top: 14px; max-width: 640px; }
+.fine { margin-top: 38px; }
+details { border-top: 2px solid var(--ink); padding: 18px 0; }
+details:last-of-type { border-bottom: 2px solid var(--ink); }
+summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.15rem; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-weight: 500; font-size: 1.5rem; line-height: 1; color: var(--orange-deep); }
+details[open] summary::after { content: "\2212"; }
+details > div { margin-top: 12px; color: var(--ink-soft); font-size: 1.04rem; max-width: 40em; }
+details > div > * + * { margin-top: 12px; }
+code.inline { font-family: var(--mono); font-size: .88em; background: var(--paper); padding: 2px 6px; border-radius: 5px; }
+pre.block { margin: 0; background: var(--leather); color: #FDE9D2; padding: 14px 16px; border-radius: 10px; font-family: var(--mono); font-size: .82rem; line-height: 1.55; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; margin-top: 52px; }
+.facts div { padding: 4px 24px 4px 0; }
+.facts b { display: block; font-family: var(--display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.03em; }
+.facts span { color: var(--ink-soft); font-size: 1rem; }
+
+/* ------------------------------------------------------------------ footer */
+footer { background: var(--leather); color: #E7CFB5; padding: 64px 0 52px; }
+footer .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; }
+footer a { color: var(--tan); }
+footer a:hover { color: #fff; }
+footer .brand { color: #FFF3E4; }
+footer p { max-width: 34em; margin-top: 16px; font-size: 1rem; }
+footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-family: var(--display); font-weight: 600; }
+footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: #C9A07A; padding-top: 28px; margin-top: 6px; border-top: 2px dashed var(--tan-soft); }
+@media (max-width: 760px) { footer .wrap { grid-template-columns: 1fr; } }
+
+@media (max-width: 560px) {
+  .steps li { grid-template-columns: 38px 1fr; gap: 12px; }
+  .steps li::before { font-size: 2.4rem; }
+  .tag { padding: 22px 18px 22px 62px; }
+  .tag::after { left: 48px; }
+  .tag::before { left: 26px; }
+  .cmd code { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .tag-wrap { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon-180.png" alt="" width="38" height="38">Satchel</a>
+    <nav aria-label="Main">
+      <a href="#private">Privacy</a>
+      <a href="#features">Features</a>
+      <a href="#where">Mac or USB</a>
+      <a href="#install">Install</a>
+      <a class="pill" href="https://github.com/art-ship-it/satchel">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================================================================ hero -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>An AI that stays in your bag.</h1>
+      <p class="lead">Satchel is a private assistant that runs on your own Mac, or on a USB stick you carry with you. No account. No cloud. Nothing sent anywhere.</p>
+      <hr class="stitch">
+
+      <div class="tag-wrap">
+        <div class="string" aria-hidden="true">
+          <svg viewBox="0 0 80 38"><path d="M2 0 C 20 0, 38 8, 38 38" fill="none" stroke="#3B271C" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="tag">
+          <h2>Install in one line</h2>
+          <p>Paste this into Terminal. It asks for no password.</p>
+          <div class="cmd">
+            <code id="installcmd">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/art-ship-it/satchel/main/install.sh)"</code>
+            <button class="copy" type="button" data-copy="installcmd">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-links">
+        <a href="https://github.com/art-ship-it/satchel/releases/latest/download/Satchel-arm64.zip">Download the zip instead</a>
+        <a href="https://github.com/art-ship-it/satchel">See the code on GitHub</a>
+      </div>
+      <p class="platform-note" id="platformnote">Satchel is for Macs with Apple silicon (M1 or newer) running macOS 14 or later. It will not run on Windows or Intel Macs.</p>
+    </div>
+
+    <figure class="window" id="hero-shot">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img src="screenshots/chat.png" alt="The Satchel chat window with a conversation and the sidebar of saved chats" width="1600" height="1000">
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================ privacy (leather) -->
+<section class="leather on-leather" id="private">
+  <div class="wrap">
+    <h2 class="measure">Nothing leaves your Mac unless you say so.</h2>
+
+    <div class="three">
+      <div><strong>No account.</strong><span>There is nothing to sign up for and no one to log in with.</span></div>
+      <div><strong>No tracking.</strong><span>No analytics, no crash reports, no telemetry. This page loads no scripts or fonts from anywhere else.</span></div>
+      <div><strong>No cloud AI.</strong><span>The language model runs on your computer. Your chats are never sent to a server.</span></div>
+    </div>
+
+    <div class="ledger">
+      <div>
+        <h3 style="color:#FFF3E4">When Satchel does use the internet</h3>
+        <p style="margin-top:12px;color:#E7CFB5;font-size:1.02rem">Only for these four things. After setup, day-to-day use works with the Wi-Fi off.</p>
+      </div>
+      <dl>
+        <div><dt>Setup</dt><dd>Downloads the engine from GitHub and a language model from the Ollama library, once.</dd></div>
+        <div><dt>Natural voice</dt><dd>Optional. Downloads the voice files, once.</dd></div>
+        <div><dt>Web search</dt><dd>Off by default. If you switch it on, only your search words go to DuckDuckGo and Wikipedia.</dd></div>
+        <div><dt>Pictures</dt><dd>Off by default. Talks to the Draw Things app on your own Mac. Nothing leaves it.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ features -->
+<section class="section" id="features">
+  <div class="wrap">
+    <h2 class="measure">Packed for everyday use.</h2>
+    <div class="feature-grid">
+      <dl class="features">
+        <div><dt>Chat</dt><dd>Talk mode for everyday questions and Code mode with colour-highlighted code. Conversations are saved, searchable and renamable.</dd></div>
+        <div><dt>Memory</dt><dd>Tell it what to always remember. See, search, edit and delete every item. You decide what is kept.</dd></div>
+        <div><dt>Documents and pictures</dt><dd>Drop in PDF, Word, Excel and PowerPoint files, text, code and images. Pictures are read by a vision model.</dd></div>
+        <div><dt>Voice</dt><dd>Dictate with the microphone. Have answers read aloud in a natural offline voice, with speed and pitch controls.</dd></div>
+        <div><dt>Quick Ask</dt><dd>Press Control, Option and Space anywhere for a small question bar. It stays separate from your chats and is not saved.</dd></div>
+        <div><dt>Actions <span class="optional">off by default</span></dt><dd>Add calendar events, draft emails, work with files, run commands and run your Shortcuts. It shows what it will do and asks first, every time.</dd></div>
+        <div><dt>Web search <span class="optional">off by default</span></dt><dd>When you want fresh facts, it can search the web with no account.</dd></div>
+        <div><dt>Pictures from text <span class="optional">off by default</span></dt><dd>Connect the free Draw Things app to make images from a description.</dd></div>
+        <div><dt>Safe Eject and Danger zone</dt><dd>Save everything and eject your drive with one button. Or wipe Satchel and everything it stored, just as easily.</dd></div>
+      </dl>
+      <div class="shots">
+        <figure class="window">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="screenshots/memory.png" alt="The Memory screen listing things Satchel remembers, grouped by category" width="1600" height="1000" loading="lazy">
+        </figure>
+        <figure class="window">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="screenshots/settings.png" alt="The Settings screen with a list of sections on the left" width="1600" height="1000" loading="lazy">
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ mac or usb -->
+<section class="section where" id="where">
+  <div class="wrap">
+    <h2 class="measure">Keep it on your Mac, or carry it on a stick.</h2>
+    <div class="where-grid">
+      <div class="panel">
+        <svg viewBox="0 0 190 118" role="img" aria-label="A laptop">
+          <rect x="30" y="8" width="130" height="82" rx="9" fill="#131C2E"/>
+          <rect x="38" y="16" width="114" height="66" rx="3" fill="#F26A1B"/>
+          <path d="M72 60 q23 -26 46 0 v10 h-46z" fill="#FFE8CF"/>
+          <path d="M6 98 h178 q-6 12 -20 12 h-138 q-14 0 -20 -12z" fill="#C7CEDA"/>
+        </svg>
+        <h3>On this Mac</h3>
+        <ul>
+          <li>The fastest option.</li>
+          <li>Lives in a folder inside your Library.</li>
+          <li>Nothing to plug in.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <svg viewBox="0 0 190 118" role="img" aria-label="A USB stick">
+          <rect x="14" y="40" width="48" height="38" rx="5" fill="#C7CEDA"/>
+          <rect x="22" y="50" width="12" height="7" rx="1.5" fill="#131C2E"/>
+          <rect x="22" y="63" width="12" height="7" rx="1.5" fill="#131C2E"/>
+          <rect x="58" y="30" width="116" height="58" rx="14" fill="#F26A1B"/>
+          <rect x="68" y="40" width="96" height="38" rx="8" fill="none" stroke="#FFE8CF" stroke-width="2" stroke-dasharray="6 5"/>
+          <circle cx="150" cy="59" r="7" fill="#EEF1F5"/>
+        </svg>
+        <h3>On a USB stick or external drive</h3>
+        <ul>
+          <li>Plug it into any Apple silicon Mac and carry on.</li>
+          <li>Chats, memory and models stay on the drive.</li>
+          <li>Safe Eject saves everything first.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">You choose during setup. Use an SSD if you can, formatted as APFS or Mac OS Extended.</p>
+  </div>
+</section>
+
+<!-- ================================================================ install -->
+<section class="section" id="install">
+  <div class="wrap">
+    <h2 class="measure">Up and running in a few minutes.</h2>
+
+    <ol class="steps">
+      <li>
+        <div>
+          <h3>Install Satchel</h3>
+          <p>Paste this line into Terminal (press Command and Space, type Terminal, press Return). Or download the zip, open it and drag Satchel.app anywhere you like, including a USB stick.</p>
+          <div class="cmd">
+            <code id="installcmd2">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/art-ship-it/satchel/main/install.sh)"</code>
+            <button class="copy" type="button" data-copy="installcmd2">Copy</button>
+          </div>
+          <p style="margin-top:14px"><a href="https://github.com/art-ship-it/satchel/releases/latest">All downloads on GitHub</a></p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Choose where it keeps your files</h3>
+          <p>Pick a folder on your Mac or a USB drive. Satchel makes a folder called Satchel Data there and keeps everything inside it.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Pick a model and say hello</h3>
+          <p>Satchel suggests a language model that fits your Mac's memory, downloads it, and you can start chatting. This part needs the internet once.</p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="facts">
+      <div><b>Apple silicon</b><span>M1 or newer</span></div>
+      <div><b>macOS 14</b><span>Sonoma or later</span></div>
+      <div><b>8 GB</b><span>of memory or more</span></div>
+      <div><b>About 5 GB</b><span>of free space to start</span></div>
+    </div>
+
+    <div class="fine">
+      <details>
+        <summary>macOS says Satchel cannot be opened</summary>
+        <div>
+          <p>This happens with files downloaded through a browser, because Satchel is not notarised by Apple. The one-line install avoids it. Otherwise, clear the mark with one command. Type it into Terminal, drag Satchel.app into the Terminal window to fill in its path, and press Return:</p>
+          <pre class="block">xattr -dr com.apple.quarantine /path/to/Satchel.app</pre>
+          <p>It needs no password. You can also click Done on the warning, open System Settings, choose Privacy and Security, and press Open Anyway next to Satchel.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Is it really free?</summary>
+        <div><p>Yes. Satchel is open source under the MIT licence. The language models it downloads have their own licences.</p></div>
+      </details>
+      <details>
+        <summary>Does it work on a Mac with 8 GB of memory?</summary>
+        <div><p>Yes. Satchel was built on an 8 GB MacBook Air using a small four-billion-parameter model. With more memory it suggests larger models.</p></div>
+      </details>
+      <details>
+        <summary>Does it work on Intel Macs or Windows?</summary>
+        <div><p>No. It needs a Mac with Apple silicon and macOS 14 or later.</p></div>
+      </details>
+      <details>
+        <summary>How do I remove Satchel completely?</summary>
+        <div><p>Open Settings, choose Danger zone, type DELETE and press the button. It permanently removes your Satchel folder, the app and its settings, caches and permission records on your Mac. There is no undo, so back up anything you want to keep first.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="on-leather">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top"><img src="assets/icon-180.png" alt="" width="38" height="38">Satchel</a>
+      <p>A private AI assistant for your Mac. Free and open source under the MIT licence.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/art-ship-it/satchel">Source code</a></li>
+      <li><a href="https://github.com/art-ship-it/satchel/releases/latest">Latest release</a></li>
+      <li><a href="https://github.com/art-ship-it/satchel/issues/new/choose">Report a problem</a></li>
+      <li><a href="https://github.com/art-ship-it/satchel/blob/main/docs/privacy.md">Privacy details</a></li>
+    </ul>
+    <p class="small">Built on Ollama for running models, with optional Kokoro for natural speech and Draw Things for pictures. This site is plain HTML and CSS with one small script for the copy buttons. It has no trackers, cookies or outside requests.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Copy buttons
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var el = document.getElementById(button.getAttribute('data-copy'));
+      var text = el ? el.textContent.trim() : '';
+      function done() {
+        button.textContent = 'Copied';
+        button.setAttribute('data-done', 'true');
+        setTimeout(function () { button.textContent = 'Copy'; button.removeAttribute('data-done'); }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { selectText(el); });
+      } else { selectText(el); }
+    });
+  });
+  function selectText(el) {
+    if (!el) return;
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  // Hide a screenshot frame if its image has not been added yet
+  document.querySelectorAll('.window img').forEach(function (img) {
+    img.addEventListener('error', function () {
+      var frame = img.closest('.window');
+      if (frame) frame.hidden = true;
+    });
+  });
+  // Friendly note for visitors who are not on a Mac
+  var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  if (platform && !/mac/i.test(platform)) {
+    var note = document.getElementById('platformnote');
+    if (note) note.style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>

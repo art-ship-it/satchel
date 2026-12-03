@@ -1,7 +1,14 @@
 # Troubleshooting
 
 ## macOS will not open Satchel
-The app is signed ad hoc and not notarised. Either install with the one-line command in the README, or open **System Settings > Privacy & Security** after the first attempt and click **Open Anyway**.
+The app is signed ad hoc and not notarised, so a browser download is marked "from the internet". Pick one:
+
+1. Install with the one-line command in the README, which avoids the warning.
+2. Remove the mark in Terminal, then open the app normally. Type the command, drag Satchel.app into the Terminal window to fill in its path, and press Enter:
+   ```
+   xattr -dr com.apple.quarantine /path/to/Satchel.app
+   ```
+3. Try to open it once, then open **System Settings > Privacy & Security** and click **Open Anyway**.
 
 ## Setup cannot use my drive
 - Make sure the drive is unlocked and mounted, and not read-only.

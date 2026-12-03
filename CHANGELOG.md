@@ -2,6 +2,8 @@
 
 ## 1.1.0
 
+- Danger zone in Settings: one button deletes the app and everything Satchel has stored, after a typed confirmation
+- "Back to Satchel" on the setup welcome page, and Run setup again now starts from the beginning
 - Reads Excel (.xlsx) and PowerPoint (.pptx) files
 - Colour-highlighted code in code blocks
 - Quick Ask is now separate from your chats, with Copy, Open in chat and Clear

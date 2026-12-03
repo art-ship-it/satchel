@@ -12,11 +12,21 @@ No account. No subscription. Your chats never leave your Mac.
 [![Latest release](https://img.shields.io/github/v/release/art-ship-it/satchel?color=e8691e)](https://github.com/art-ship-it/satchel/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-e8691e)](LICENSE)
 
-**[⬇ Download](#get-satchel)** · [Features](#features) · [Setup](#first-time-setup) · [Privacy](#privacy) · [Help](#troubleshooting)
+**[Website](https://art-ship-it.github.io/satchel/)** · **[⬇ Download](#get-satchel)** · [Features](#features) · [Setup](#first-time-setup) · [Privacy](#privacy) · [Help](#troubleshooting)
 
 <img src="docs/screenshots/chat.png" width="860" alt="Satchel chat window">
 
 </div>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/setup.png" width="420" alt="First-run setup"><br><sub>Guided setup</sub></td>
+    <td align="center"><img src="docs/screenshots/memory.png" width="420" alt="Memory"><br><sub>Memory you control</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/settings.png" width="860" alt="Settings"><br><sub>Settings</sub></td>
+  </tr>
+</table>
 
 ---
 
@@ -54,7 +64,7 @@ Want it on a USB drive instead? Add the drive after the line, like this:
 1. Open the **[latest release](https://github.com/art-ship-it/satchel/releases/latest)**.
 2. Under **Assets**, download **`Satchel-arm64.zip`**.
 3. Double-click the zip, then drag **Satchel.app** wherever you like: Applications, a folder, or a USB drive.
-4. Open it. If macOS blocks it, see [the first-launch warning](#macos-says-it-cannot-be-opened).
+4. Open it. If macOS blocks it, run the one command in [the first-launch warning](#macos-says-it-cannot-be-opened).
 
 > **Which file do I need?** Only `Satchel-arm64.zip` (or the `.dmg` if you like drag-to-Applications disk images). Ignore the others: the `.sha256` file is a safety check used by the installer, and "Source code" is for developers.
 
@@ -122,8 +132,19 @@ Turn it on in **Settings → AI models → Picture maker**:
 ## Troubleshooting
 
 ### macOS says it cannot be opened
-Satchel is not notarised by Apple, so a browser download is marked "from the internet". Either use **Option 1** above, which avoids the warning, or:
+Satchel is not notarised by Apple, so a browser download is marked "from the internet". There are three ways past it. Use whichever you like:
 
+**A. Use Option 1 above.** The one-line install never gets the mark, so there is no warning.
+
+**B. Remove the mark with one command.** Open Terminal, type this, then drag **Satchel.app** from Finder into the Terminal window so its path fills in, and press Enter:
+
+```bash
+xattr -dr com.apple.quarantine /path/to/Satchel.app
+```
+
+For example, if Satchel is in your Applications folder: `xattr -dr com.apple.quarantine /Applications/Satchel.app`. It prints nothing when it works, needs no password, and you only do it once per download. Then open Satchel normally.
+
+**C. Use the settings screen.**
 1. Try to open Satchel once, then click **Done** (not Move to Bin).
 2. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Satchel.
 3. Confirm. You only do this once.
@@ -146,7 +167,7 @@ More help: [docs/troubleshooting.md](docs/troubleshooting.md). Still stuck? [Ope
 
 **Can I move my data?** Yes. Quit Satchel and copy the **Satchel Data** folder. To use it from another Mac, put the folder on a drive and open Satchel from that drive.
 
-**How do I remove it?** Quit Satchel, then delete **Satchel.app** and your **Satchel Data** folder. If you used the Mac default, that folder is `~/Library/Application Support/Satchel`.
+**How do I remove it completely?** Open **Settings → Danger zone**, type `DELETE` and press **Delete Satchel and all its files**. That permanently removes your Satchel folder (chats, memory, models, engine, voice), the app itself, and its settings, caches and permission records on your Mac. Or do it by hand: quit Satchel and delete **Satchel.app** and your **Satchel Data** folder (on the Mac default it is `~/Library/Application Support/Satchel`).
 
 ## For developers
 
