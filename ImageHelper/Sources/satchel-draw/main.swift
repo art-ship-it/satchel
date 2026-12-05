@@ -31,20 +31,32 @@ func fail(_ text: String, id: String = "") -> Never {
     exit(1)
 }
 
-var modelPath = ""
-var mode = "low"
-var once = false
-var index = 1
-let args = CommandLine.arguments
-while index < args.count {
-    switch args[index] {
-    case "--model": index += 1; if index < args.count { modelPath = args[index] }
-    case "--mode": index += 1; if index < args.count { mode = args[index] }
-    case "--once": once = true
-    default: break
-    }
-    index += 1
+struct Options: Sendable {
+    var modelPath = ""
+    var mode = "low"
+    var once = false
 }
+
+func readOptions() -> Options {
+    var options = Options()
+    let args = CommandLine.arguments
+    var index = 1
+    while index < args.count {
+        switch args[index] {
+        case "--model": index += 1; if index < args.count { options.modelPath = args[index] }
+        case "--mode": index += 1; if index < args.count { options.mode = args[index] }
+        case "--once": options.once = true
+        default: break
+        }
+        index += 1
+    }
+    return options
+}
+
+let options = readOptions()
+let modelPath = options.modelPath
+let mode = options.mode
+let once = options.once
 guard !modelPath.isEmpty else { fail("No model folder was given.") }
 let modelURL = URL(fileURLWithPath: modelPath)
 
