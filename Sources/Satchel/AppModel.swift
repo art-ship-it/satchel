@@ -26,10 +26,6 @@ enum Page: String, CaseIterable {
 
 }
 
-
-
-@MainActor
-
 final class AppModel: ObservableObject {
 
     @Published var page: Page = .chat
@@ -40,7 +36,10 @@ final class AppModel: ObservableObject {
 
     @Published var messages: [ChatMessage] = []
 
-    @Published var composer = ""
+    @Published var composer = "" {
+        didSet { if oldValue.isEmpty && !composer.isEmpty { warmUpChatModel() } }
+    }
+    private var lastWarmUp = Date.distantPast
     @Published var quickAskQuestion = ""
     @Published var isListening = false
     @Published var speechInputStatus = ""
@@ -67,6 +66,8 @@ final class AppModel: ObservableObject {
     @Published var deleteWarning = "Always"         // Always, Several or Never
     @Published var contextTokens = 8192
     @Published var thinkingLabel = "Thinking"
+    /// The reply as it is being written. Empty when nothing is streaming.
+    @Published var streamingText = ""
     @Published var pending: [PendingAttachment] = []
 
     @Published var endpoint = AppModel.engineEndpoint
@@ -96,6 +97,11 @@ final class AppModel: ObservableObject {
     @Published var kokoroPitch = 0.0
     @Published var kokoroStatus = "Checking local Kokoro installation…"
     @Published var customColours: [String:String] = [:]
+    /// When on, the theme follows the Mac: Satchel Light in light mode, Satchel Dark in dark mode.
+    @Published var matchSystemAppearance = false {
+        didSet { if matchSystemAppearance { followSystemAppearance() } }
+    }
+    private var appearanceObserver: NSObjectProtocol?
     @Published var selectedTheme = ThemePreset.satchel.rawValue {
         didSet { applyTheme() }
     }
@@ -103,7 +109,18 @@ final class AppModel: ObservableObject {
 
 
     /// Published mirror of the live mount check, so views refresh when the drive is connected or removed.
-    @Published var usbMounted = false
+    @Published var usbMounted = false {
+        didSet { if usbMounted != oldValue { storageMountChanged(nowMounted: usbMounted) } }
+    }
+    /// True when a different drive with the same name has been connected. Nothing is written until the user decides.
+    @Published var driveSwapped = false
+    /// Set whenever a save is attempted, cleared when it succeeds. A save that is refused because the drive is
+    /// away therefore stays pending and is retried when the drive returns.
+    private var settingsDirty = false
+    private var conversationsDirty = false
+    private var memoriesDirty = false
+    /// The disk ID of the drive that was loaded this session.
+    private var sessionVolumeID: String?
     /// A durable warning shown in the header until the cause is resolved (`status` is overwritten constantly).
     @Published var storageNotice = ""
     /// True only after settings, conversations and memory have been read from the USB.
@@ -279,6 +296,7 @@ final class AppModel: ObservableObject {
 
 
     init() {
+        startAppearanceObserver()
         signal(SIGPIPE, SIG_IGN)   // a helper that quits must never take the app down with it
         prepareNotifications()
         configureWorkspaceAtLaunch()
@@ -709,6 +727,54 @@ final class AppModel: ObservableObject {
         usbObservers.append(quitToken)
     }
 
+    /// Runs when the drive is removed or comes back during a session.
+    private func storageMountChanged(nowMounted: Bool) {
+        if !nowMounted {
+            // The files the engine runs from are gone, so stop it now instead of leaving it half-alive.
+            stopKokoroServer()
+            stopEngine(timeout: 1)
+            return
+        }
+        guard storageLoaded, let expected = sessionVolumeID else { return }
+        if StorageSafety.volumeID(of: root) == expected {
+            flushUnsavedChanges()
+            return
+        }
+        driveSwapped = true
+        isReady = false
+        status = "A different drive with the same name is connected. Nothing has been saved to it."
+        Task { @MainActor in self.askAboutDifferentDrive() }
+    }
+
+    private func askAboutDifferentDrive() {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "This looks like a different drive"
+        alert.informativeText = "A drive with the same name was connected, but it is not the one this app was using a moment ago. Saving to it could mix up your files. Only continue if you copied or restored your folder onto this drive yourself."
+        alert.addButton(withTitle: "Don\u{2019}t use this drive")
+        alert.addButton(withTitle: "Use this drive")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn {
+            sessionVolumeID = StorageSafety.volumeID(of: root)
+            driveSwapped = false
+            status = "Using the new drive."
+            flushUnsavedChanges()
+            Task { await startEngine() }
+        }
+    }
+
+    /// Saves anything that could not be saved while the drive was away.
+    private func flushUnsavedChanges() {
+        guard storageLoaded, usbAvailable, !driveSwapped else { return }
+        let pending = settingsDirty || conversationsDirty || memoriesDirty
+        if settingsDirty { saveSettings() }
+        if conversationsDirty { saveConversations() }
+        if memoriesDirty { saveMemories() }
+        if pending && !(settingsDirty || conversationsDirty || memoriesDirty) {
+            status = "Drive reconnected. Your unsaved changes have now been saved."
+        }
+    }
+
     /// Called at launch and whenever any volume is mounted or unmounted.
     private func connectToUSBIfPossible() {
         guard workspaceChosen else { return }
@@ -784,6 +850,11 @@ final class AppModel: ObservableObject {
         }
 
         storageLoaded = true
+        sessionVolumeID = StorageSafety.volumeID(of: root)
+        driveSwapped = false
+        settingsDirty = false
+        conversationsDirty = false
+        memoriesDirty = false
         seedMemoriesIfNeeded()
         if conversations.isEmpty { newConversation() }
         return true
@@ -881,6 +952,7 @@ final class AppModel: ObservableObject {
         if let pitch = values["kokoroPitch"], let parsed = Double(pitch) { kokoroPitch = min(4, max(-4, parsed)) }
         endpoint = AppModel.engineEndpoint   // the engine address is no longer user-editable
         selectedTheme = values["theme"] ?? selectedTheme
+        matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
         applyTheme()
@@ -891,6 +963,8 @@ final class AppModel: ObservableObject {
 
 
     func saveSettings() {
+        settingsDirty = true
+        if driveSwapped { status = "Settings were not saved: a different drive is connected."; return }
         guard usbAvailable, storageLoaded else {
             status = usbAvailable
                 ? "Settings were not saved: the Satchel folder has not been loaded yet."
@@ -914,6 +988,7 @@ final class AppModel: ObservableObject {
             "contextTokens": String(contextTokens),
             "endpoint": endpoint,
             "theme": selectedTheme,
+            "matchSystemAppearance": String(matchSystemAppearance),
             "customColours": encodedColours,
             "voiceEngine": voiceEngine,
             "voiceEnabled": String(voiceEnabled),
@@ -924,7 +999,8 @@ final class AppModel: ObservableObject {
         ]
         do {
             let data = try JSONSerialization.data(withJSONObject: values, options: .prettyPrinted)
-            try data.write(to: settingsURL, options: .atomic)
+            try StorageSafety.write(data, to: settingsURL, keepPreviousEvery: -1)
+            settingsDirty = false
             status = "Settings saved"
         } catch {
             status = "Settings could not be saved: \(error.localizedDescription)"
@@ -932,6 +1008,21 @@ final class AppModel: ObservableObject {
     }
 
 
+
+    func followSystemAppearance() {
+        guard matchSystemAppearance else { return }
+        let isDark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let target = isDark ? ThemePreset.satchel.rawValue : ThemePreset.satchelLight.rawValue
+        if selectedTheme != target { customColours.removeAll(); selectedTheme = target }
+    }
+
+    private func startAppearanceObserver() {
+        appearanceObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.followSystemAppearance() }
+        }
+    }
 
     func applyTheme() {
         if let preset = ThemePreset(rawValue:selectedTheme) { Brand.apply(preset, overrides:customColours) }
@@ -1022,6 +1113,8 @@ final class AppModel: ObservableObject {
 
 
     func saveConversations() {
+        conversationsDirty = true
+        if driveSwapped { status = "Conversation changes were not saved: a different drive is connected."; return }
 
         guard usbAvailable, storageLoaded else {
             status = usbAvailable
@@ -1031,7 +1124,8 @@ final class AppModel: ObservableObject {
         }
         do {
             let data = try JSONEncoder().encode(conversations)
-            try data.write(to: conversationsURL, options: .atomic)
+            try StorageSafety.write(data, to: conversationsURL)
+            conversationsDirty = false
         } catch {
             status = "Conversation save failed: \(error.localizedDescription)"
         }
@@ -1122,6 +1216,8 @@ final class AppModel: ObservableObject {
     }
 
     func saveMemories() {
+        memoriesDirty = true
+        if driveSwapped { status = "Memory was not saved: a different drive is connected."; return }
         guard usbAvailable, storageLoaded else {
             status = usbAvailable
                 ? "Memory was not saved: the Satchel folder has not been loaded yet."
@@ -1132,7 +1228,8 @@ final class AppModel: ObservableObject {
             try FileManager.default.createDirectory(at: memoriesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(memories).write(to: memoriesURL, options: .atomic)
+            try StorageSafety.write(try encoder.encode(memories), to: memoriesURL)
+            memoriesDirty = false
             try readableMemoryExport().write(to: memoryURL, atomically: true, encoding: .utf8)
             status = "Memory saved"
         } catch {
@@ -1184,8 +1281,12 @@ final class AppModel: ObservableObject {
             status = "That is already in memory."
             return false
         }
+        let related = MemoryRanking.relatedMemory(to: text, category: category, among: memories.map { (text: $0.text, category: $0.category) })
         memories.append(MemoryItem(text: text, category: category, importance: min(3, max(1, importance))))
         saveMemories()
+        if let related = related {
+            status = "Saved. It looks related to \u{201C}\(related)\u{201D}. If the new one replaces it, delete the old memory."
+        }
         return true
     }
 
@@ -1297,18 +1398,8 @@ final class AppModel: ObservableObject {
     // MARK: building the prompt from memory
 
     private func memoriesForPrompt(query: String) -> [MemoryItem] {
-        let ranked = memories.sorted { ($0.importance, $0.updated) > ($1.importance, $1.updated) }
-        if ranked.count <= 30 { return ranked }
-        let words = Set(normalisedMemory(query).split(separator: " ").map { String($0) }.filter { $0.count > 3 })
-        let high = ranked.filter { $0.importance >= 3 }
-        var scored: [(item: MemoryItem, overlap: Int)] = []
-        for item in ranked where item.importance < 3 {
-            let overlap = Set(normalisedMemory(item.text).split(separator: " ").map { String($0) }).intersection(words).count
-            if overlap > 0 { scored.append((item: item, overlap: overlap)) }
-        }
-        scored.sort { $0.overlap > $1.overlap }
-        let extra = scored.prefix(20).map { $0.item }
-        return Array((high + extra).prefix(40))
+        let chosen = MemoryRanking.select(memories.map { (text: $0.text, importance: $0.importance, updated: $0.updated) }, query: query)
+        return chosen.map { memories[$0] }
     }
 
     /// `system` goes into the system prompt. `reminder` is a short echo of the most
@@ -1454,6 +1545,9 @@ final class AppModel: ObservableObject {
             request.timeoutInterval = 600
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONSerialization.data(withJSONObject: ["name": name, "stream": true])
+            var attempt = 0
+            retryLoop: while true {
+            attempt += 1
             do {
                 let (bytes, response) = try await URLSession.shared.bytes(for: request)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else {
@@ -1487,12 +1581,21 @@ final class AppModel: ObservableObject {
                     if role == "Image" && self.imageModelName.isEmpty { self.imageModelName = name; self.saveSettings() }
                     if role == "Chat" { self.modelName = name; self.saveSettings() }
                 }
+                break retryLoop
             } catch {
+                // A dropped connection is retried. The engine carries on from the part it already has.
+                if !Task.isCancelled, error is URLError, attempt < 4 {
+                    self.modelPullStatus = "The connection dropped. Trying again (\(attempt) of 3). The download carries on from where it stopped."
+                    try? await Task.sleep(nanoseconds: UInt64(attempt) * 4_000_000_000)
+                    if !Task.isCancelled { continue retryLoop }
+                }
                 if Task.isCancelled {
                     self.modelPullStatus = "Download cancelled."
                 } else {
-                    self.modelPullStatus = "Download failed: \(error.localizedDescription). Downloading needs an internet connection."
+                    self.modelPullStatus = "Download failed: \(error.localizedDescription). Downloading needs an internet connection. Press Download again to carry on from where it stopped."
                 }
+                break retryLoop
+            }
             }
             self.modelPullProgress = nil
             self.isPullingModel = false
@@ -1655,6 +1758,12 @@ final class AppModel: ObservableObject {
 
 
     func startEngine() async {
+        if driveSwapped {
+            status = "A different drive with the same name is connected. Choose whether to use it."
+            isReady = false
+            return
+        }
+        flushUnsavedChanges()
 
         // Retry reading the workspace if an earlier attempt could not complete safely.
         if !storageLoaded && usbVolumeMounted { _ = loadWorkspace() }
@@ -1805,7 +1914,7 @@ final class AppModel: ObservableObject {
 
     private func currentLocalDateTimeContext() -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = Locale.current
         formatter.timeZone = .current
         formatter.dateStyle = .full
         formatter.timeStyle = .long
@@ -1820,6 +1929,26 @@ final class AppModel: ObservableObject {
     }
 
     var visionModelAvailable: Bool { modelIsInstalled(visionModelName) }
+
+    /// Loads the chat model as soon as the user starts typing, so the first answer starts sooner.
+    /// Only the model that would answer is loaded, and only once in a while, so memory is not wasted.
+    func warmUpChatModel() {
+        guard isReady, !isSending, Date().timeIntervalSince(lastWarmUp) > 480,
+              let url = URL(string: endpoint + "/api/generate") else { return }
+        lastWarmUp = Date()
+        let model = chooseModel(hasImages: false)
+        guard modelIsInstalled(model) else { return }
+        let context = contextTokens
+        Task.detached(priority: .utility) {
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 180
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let body: [String: Any] = ["model": model, "prompt": "", "keep_alive": "10m", "options": ["num_ctx": context]]
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            _ = try? await URLSession.shared.data(for: request)
+        }
+    }
 
     /// Chat model for everyday talk, code model in Code mode, vision model when a picture is attached.
     private func chooseModel(hasImages: Bool) -> String {
@@ -1846,6 +1975,64 @@ final class AppModel: ObservableObject {
     }
 
     /// One non-streaming call to the local engine.
+    /// The text to show while a reply is still arriving: finished and unfinished thinking blocks are hidden.
+    private static func visibleWhileStreaming(_ text: String) -> String {
+        var shown = text.replacingOccurrences(of: "(?s)<think>.*?</think>", with: "", options: .regularExpression)
+        if let open = shown.range(of: "<think>") { shown = String(shown[..<open.lowerBound]) }
+        return shown
+    }
+
+    /// Like `chatOnce`, but the reply appears as it is written instead of all at once.
+    /// The finished text is returned exactly as `chatOnce` would return it.
+    private func chatStream(model: String, messages: [[String: Any]], options: [String: Any], timeout: TimeInterval) async throws -> String {
+        guard let url = URL(string: endpoint + "/api/chat") else {
+            throw NSError(domain: "Satchel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid API address"])
+        }
+        defer { streamingText = "" }
+        func openStream(includeThink: Bool) async throws -> (URLSession.AsyncBytes, Int) {
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = timeout
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            var body: [String: Any] = ["model": model, "messages": messages, "stream": true, "keep_alive": "10m", "options": options]
+            if includeThink { body["think"] = false }
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            let (bytes, response) = try await URLSession.shared.bytes(for: request)
+            return (bytes, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+        var opened = try await openStream(includeThink: true)
+        // Some models reject the "think" switch; retry once without it.
+        if opened.1 == 400 { opened = try await openStream(includeThink: false) }
+        guard opened.1 == 200 else {
+            var raw = ""
+            for try await line in opened.0.lines { raw += line }
+            var detail = "The engine returned status \(opened.1)."
+            if let data = raw.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let message = object["error"] as? String { detail = message }
+            throw NSError(domain: "Satchel", code: opened.1, userInfo: [NSLocalizedDescriptionKey: detail])
+        }
+        var full = ""
+        var lastUpdate = Date.distantPast
+        for try await line in opened.0.lines {
+            try Task.checkCancellation()
+            guard let data = line.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            if let message = object["error"] as? String {
+                throw NSError(domain: "Satchel", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+            if let piece = (object["message"] as? [String: Any])?["content"] as? String { full += piece }
+            if Date().timeIntervalSince(lastUpdate) > 0.12 {
+                lastUpdate = Date()
+                streamingText = AppModel.visibleWhileStreaming(full)
+            }
+            if (object["done"] as? Bool) == true { break }
+        }
+        let finished = full.replacingOccurrences(of: "(?s)<think>.*?</think>", with: "", options: .regularExpression)
+        guard !finished.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw NSError(domain: "Satchel", code: 1, userInfo: [NSLocalizedDescriptionKey: "The model returned an empty response."])
+        }
+        return finished
+    }
+
     private func chatOnce(model: String, messages: [[String: Any]], options: [String: Any], timeout: TimeInterval) async throws -> String {
         guard let url = URL(string: endpoint + "/api/chat") else {
             throw NSError(domain: "Satchel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid API address"])
@@ -1895,7 +2082,7 @@ final class AppModel: ObservableObject {
         }
         let monthYear: String = {
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_GB")
+            formatter.locale = Locale.current
             formatter.dateFormat = "MMMM yyyy"
             return formatter.string(from: Date())
         }()
@@ -1923,7 +2110,7 @@ final class AppModel: ObservableObject {
     private func researchWeb(for text: String, model: String) async -> WebContext? {
         guard webMode != "Off" else { return nil }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = Locale.current
         formatter.dateStyle = .long
         let dateText = formatter.string(from: Date())
 
@@ -2170,7 +2357,7 @@ final class AppModel: ObservableObject {
         }
         let emojiRule = allowEmojis ? "" : " Never use emojis, emoticons or decorative symbols."
         let memory = memoryPromptBlock(for: prompt)
-        var system = "You are Satchel, a private assistant running on the user's own computer, answering a quick question from a small pop-up. Use British English. Answer directly and keep it short, a few sentences, unless the user asks for more. Never invent facts, and say so when you are unsure. You cannot see the internet or the user's files here." + emojiRule
+        var system = "You are Satchel, a private assistant running on the user's own computer, answering a quick question from a small pop-up. Reply in the same language as the user. Answer directly and keep it short, a few sentences, unless the user asks for more. Never invent facts, and say so when you are unsure. You cannot see the internet or the user's files here." + emojiRule
         system += "\n\nCURRENT LOCAL DATE AND TIME\n" + currentLocalDateTimeContext()
         system += "\n\nPERSISTENT MEMORY\n" + memory.system
         var history: [[String: Any]] = [["role": "system", "content": system]]
@@ -2360,14 +2547,26 @@ final class AppModel: ObservableObject {
             if !addition.isEmpty { recent[last]["content"] = ((recent[last]["content"] as? String) ?? "") + addition }
             if !sendImages.isEmpty { recent[last]["images"] = sendImages }
         }
+        let contextPlan = ContextBudget.plan(
+            systemTokens: ContextBudget.estimateTokens(systemText),
+            messageTokens: recent.map { ContextBudget.estimateTokens(($0["content"] as? String) ?? "") },
+            contextTokens: contextTokens)
+        if let limit = contextPlan.newestLimit, let last = recent.indices.last {
+            recent[last]["content"] = ContextBudget.shorten((recent[last]["content"] as? String) ?? "", toTokens: limit)
+        }
+        if contextPlan.keepFrom > 0 { recent = Array(recent[contextPlan.keepFrom...]) }
+        if contextPlan.keepFrom > 0 || contextPlan.newestLimit != nil {
+            notice += "\n\n_Older parts of this chat were left out of this reply to fit the model\u{2019}s memory. A larger context size in Settings keeps more._"
+        }
         history += recent
 
         var answer: String
         do {
             if usingTools {
-                answer = try await runWithTools(model: model, history: history, conversationID: conversationID)
+                let outsideText = web != nil || window.contains { !($0.hiddenContext ?? "").isEmpty }
+                answer = try await runWithTools(model: model, history: history, conversationID: conversationID, startTainted: outsideText)
             } else {
-                answer = try await chatOnce(model: model, messages: history, options: ["num_ctx": contextTokens], timeout: 900)
+                answer = try await chatStream(model: model, messages: history, options: ["num_ctx": contextTokens], timeout: 900)
             }
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
@@ -2453,13 +2652,19 @@ final class AppModel: ObservableObject {
     }
 
     /// Lets the model ask for actions, runs the allowed ones, and returns its final answer.
-    private func runWithTools(model: String, history: [[String: Any]], conversationID: UUID?) async throws -> String {
+    private func runWithTools(model: String, history: [[String: Any]], conversationID: UUID?, startTainted: Bool = false) async throws -> String {
         defer { restoreAfterControl() }
         var conversation = history
         var rounds = 0
+        // Once outside text has been read, actions that could be steered by that text are no longer offered.
+        var tainted = startTainted
         while true {
             try Task.checkCancellation()
-            let reply = try await chatMessage(model: model, messages: conversation, tools: ActionTools.schemas, options: ["num_ctx": contextTokens], timeout: 900)
+            let toolList = tainted ? ActionTools.schemas.filter { schema in
+                let function = schema["function"] as? [String: Any]
+                return !ActionSafety.switchedOffAfterOutsideText.contains((function?["name"] as? String) ?? "")
+            } : ActionTools.schemas
+            let reply = try await chatMessage(model: model, messages: conversation, tools: toolList, options: ["num_ctx": contextTokens], timeout: 900)
             let content = ((reply["content"] as? String) ?? "").replacingOccurrences(of: "(?s)<think>.*?</think>", with: "", options: .regularExpression)
             let calls = (reply["tool_calls"] as? [[String: Any]]) ?? []
             if calls.isEmpty { return content }
@@ -2476,7 +2681,8 @@ final class AppModel: ObservableObject {
                    let data = raw.data(using: .utf8), let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                     args = parsed
                 }
-                let result = await performAction(name: name, args: args, conversationID: conversationID)
+                let result = await performAction(name: name, args: args, conversationID: conversationID, tainted: tainted)
+                if ActionSafety.bringsInOutsideText.contains(name) { tainted = true }
                 if name == "screen_map" || name == "screen_text" {
                     for index in conversation.indices where (conversation[index]["role"] as? String) == "tool" && (conversation[index]["tool_name"] as? String) == name {
                         conversation[index]["content"] = "(an older screen listing was removed)"
@@ -2488,7 +2694,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func performAction(name: String, args: [String: Any], conversationID: UUID?) async -> String {
+    private func performAction(name: String, args: [String: Any], conversationID: UUID?, tainted: Bool = false) async -> String {
         let summary = ActionTools.describe(name, args)
 
         if let reason = ActionTools.blockReason(name, args) {
@@ -2497,9 +2703,16 @@ final class AppModel: ObservableObject {
             return "BLOCKED: \(reason) Tell the user it was not done."
         }
 
+        if tainted, ActionSafety.switchedOffAfterOutsideText.contains(name) {
+            recordActionRow("Not done: \(summary). This action is switched off for the rest of this message because outside text was read.", to: conversationID)
+            appendActionLog(name, args, "refused: outside text was read in this message")
+            return "NOT DONE: this action is switched off for the rest of this message because an email, file, web page or attachment was read, and such text can contain instructions meant to trick an assistant. Tell the user it was not done and that they can ask for it again in a new message."
+        }
+
         let isRead = ActionTools.readOnly.contains(name)
-        var mustAsk = actionsMode == "All" || !isRead
-        if mustAsk, !ActionTools.alwaysAsk.contains(name), let id = conversationID, chatAllowedTools[id]?.contains(name) == true {
+        let warnings = ActionTools.riskWarnings(name, args)
+        var mustAsk = actionsMode == "All" || !isRead || !warnings.isEmpty
+        if mustAsk, warnings.isEmpty, !ActionTools.alwaysAsk.contains(name), let id = conversationID, chatAllowedTools[id]?.contains(name) == true {
             mustAsk = false
         }
         if mustAsk {
@@ -2507,7 +2720,8 @@ final class AppModel: ObservableObject {
             let decision = ApprovalPrompt.ask(
                 title: "Allow this action?",
                 detail: summary + "\n\n" + ActionTools.detail(name, args),
-                offerChatAllowance: !ActionTools.alwaysAsk.contains(name)
+                offerChatAllowance: !ActionTools.alwaysAsk.contains(name) && warnings.isEmpty,
+                warnings: warnings
             )
             switch decision {
             case .deny:
@@ -2560,14 +2774,15 @@ final class AppModel: ObservableObject {
         let folder = root.appendingPathComponent("Logs")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("actions.log")
+        StorageSafety.rotateLog(at: file)
         let stamp = ISO8601DateFormatter().string(from: Date())
         let loggedArgs: [String: Any] = name == "type_text" ? ["text": "(\(ActionTools.text(args["text"]).count) characters, not logged)"] : args
         let argText = loggedArgs.map { entry -> String in
             let flat = ActionTools.text(entry.value).replacingOccurrences(of: "\n", with: " / ")
-            return entry.key + "=" + String(flat.prefix(300))
+            return entry.key + "=" + String(ActionSafety.redact(flat).prefix(300))
         }.sorted().joined(separator: "; ")
         let flatResult = result.replacingOccurrences(of: "\n", with: " / ")
-        let line = stamp + " | " + name + " | " + argText + " | " + String(flatResult.prefix(200)) + "\n"
+        let line = stamp + " | " + name + " | " + argText + " | " + String(ActionSafety.redact(flatResult).prefix(200)) + "\n"
         if let handle = try? FileHandle(forWritingTo: file) {
             handle.seekToEndOfFile()
             handle.write(Data(line.utf8))
@@ -2690,7 +2905,7 @@ final class AppModel: ObservableObject {
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let isJPEG = bytes.count > 2 && bytes[bytes.startIndex] == 0xFF && bytes[bytes.startIndex + 1] == 0xD8
         let target = uniqueDestination(for: folder.appendingPathComponent("picture-\(formatter.string(from: Date())).\(isJPEG ? "jpg" : "png")"))
-        do { try bytes.write(to: target) } catch {
+        do { try bytes.write(to: target, options: .atomic) } catch {
             appendAssistantMessage("The picture was made but could not be saved: \(error.localizedDescription)", to: conversationID)
             status = "Picture not saved"
             return
@@ -3002,14 +3217,14 @@ final class AppModel: ObservableObject {
     }
 
     private func beginSpeechRecognition() {
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-GB")), recognizer.isAvailable else {
-            speechInputStatus = "British English speech recognition is currently unavailable."
+        guard let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.isAvailable else {
+            speechInputStatus = "Speech recognition is not available for your language right now."
             return
         }
         speechRecognitionTask?.cancel()
         speechRecognitionTask = nil
         guard recognizer.supportsOnDeviceRecognition else {
-            speechInputStatus = "On-device British English speech recognition is not available on this Mac. Dictation has not been sent to an online service."
+            speechInputStatus = "On-device speech recognition is not available for your language on this Mac. Dictation has not been sent to an online service."
             return
         }
         let request = SFSpeechAudioBufferRecognitionRequest()

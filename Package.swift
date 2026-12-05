@@ -11,6 +11,12 @@ let package = Package(
             name: "Satchel",
             path: "Sources/Satchel",
             swiftSettings: [.swiftLanguageVersion(.v5)]
+        ),
+        .testTarget(
+            name: "SatchelTests",
+            dependencies: ["Satchel"],
+            path: "Tests/SatchelTests",
+            swiftSettings: [.swiftLanguageVersion(.v5)]
         )
     ]
 )

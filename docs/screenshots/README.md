@@ -1,14 +1,20 @@
 # Screenshots
 
-The main README shows these files. Add real screenshots with exactly these names (PNG, about 1600 px wide) and they will appear:
+The README and the website read their pictures from this one folder. Replace a file here, keeping its name, and both update.
 
-| File | What to show |
-|---|---|
-| `chat.png` | The chat window with a short conversation |
-| `setup.png` | One page of the first-run setup |
-| `memory.png` | The Memory screen |
-| `settings.png` | The Settings screen |
+Right now these are drawn illustrations so nothing looks broken. Swap them for real screenshots when you are ready.
 
-Take one with Cmd+Shift+4, then press Space and click the window. Do not include private conversations.
+| File | What to show | Used by |
+|---|---|---|
+| `chat.png` | The chat window with a short conversation | README top, website top |
+| `setup.png` | One page of the first-run setup | README |
+| `memory.png` | The Memory screen | README, website |
+| `settings.png` | The Settings screen | README, website |
+| `approval.png` | An approval window for a command, with its warning | README, website |
+| `themes.png` | Satchel Light and Satchel Dark side by side (take one of each and join them, or use one of them) | README, website |
 
-To capture the setup page when Satchel is already set up: open **Settings > Storage and privacy** and press **Run setup again**. The welcome page appears, with a **Back to Satchel** link under the button. Take the screenshot, then press **Back to Satchel**. Nothing is deleted.
+PNG, about 1600 pixels wide, roughly 16:10 works best. Take one with Cmd+Shift+4, press Space and click the window. Do not include private conversations.
+
+To capture the setup page when Satchel is already set up: open **Settings > Storage and privacy** and press **Run setup again**. Take the screenshot, then press **Back to Satchel**. Nothing is deleted.
+
+To capture an approval window: turn on Actions in Settings, then ask for something harmless such as "list the files in my Documents folder". Take the screenshot before you press a button.

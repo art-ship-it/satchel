@@ -1,42 +1,44 @@
 <div align="center">
 
-<img src="Resources/AppIcon.png" width="120" alt="Satchel icon">
+<img src="docs/assets/banner.svg" width="100%" alt="Satchel. An AI that stays in your bag. Private, on your Mac, free and open source.">
 
-# Satchel
-
-### Your own private AI assistant for the Mac.
-Runs on your computer or on a USB drive you carry with you.<br>
-No account. No subscription. Your chats never leave your Mac.
+<br>
 
 [![Build](https://github.com/art-ship-it/satchel/actions/workflows/build.yml/badge.svg)](https://github.com/art-ship-it/satchel/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/art-ship-it/satchel?color=e8691e)](https://github.com/art-ship-it/satchel/releases/latest)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-e8691e)](LICENSE)
+[![Tests](https://github.com/art-ship-it/satchel/actions/workflows/tests.yml/badge.svg)](https://github.com/art-ship-it/satchel/actions/workflows/tests.yml)
+[![Latest release](https://img.shields.io/github/v/release/art-ship-it/satchel?color=F26A1B&label=release)](https://github.com/art-ship-it/satchel/releases/latest)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-2B1B13)](#get-satchel)
+[![Apple silicon](https://img.shields.io/badge/Apple%20silicon-M1%20and%20newer-2B1B13)](#get-satchel)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-F26A1B)](LICENSE)
 
-**[Website](https://art-ship-it.github.io/satchel/)** · **[⬇ Download](#get-satchel)** · [Features](#features) · [Setup](#first-time-setup) · [Privacy](#privacy) · [Help](#troubleshooting)
+**[Website](https://art-ship-it.github.io/satchel/)** &nbsp;|&nbsp; **[Get Satchel](#get-satchel)** &nbsp;|&nbsp; [Features](#what-it-does) &nbsp;|&nbsp; [Safety](#safe-by-design) &nbsp;|&nbsp; [Privacy](#privacy) &nbsp;|&nbsp; [Help](#troubleshooting)
 
-<img src="docs/screenshots/chat.png" width="860" alt="Satchel chat window">
+<br>
+
+<img src="docs/screenshots/chat.png" width="860" alt="The Satchel chat window: a list of saved chats on the left and a conversation on the right.">
 
 </div>
 
-<table align="center">
+<br>
+
+<table>
   <tr>
-    <td align="center"><img src="docs/screenshots/setup.png" width="420" alt="First-run setup"><br><sub>Guided setup</sub></td>
-    <td align="center"><img src="docs/screenshots/memory.png" width="420" alt="Memory"><br><sub>Memory you control</sub></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><img src="docs/screenshots/settings.png" width="860" alt="Settings"><br><sub>Settings</sub></td>
+    <td width="33%" valign="top">
+      <h3>Private</h3>
+      The model runs on your Mac. There is no account, no tracking and no cloud AI. Your chats never leave your computer.
+    </td>
+    <td width="33%" valign="top">
+      <h3>Portable</h3>
+      Keep everything on your Mac, or on a USB drive you carry with you. Plug it into another Apple silicon Mac and carry on.
+    </td>
+    <td width="33%" valign="top">
+      <h3>Free</h3>
+      Open source under the MIT licence. It runs well on an 8 GB MacBook Air with a small model and uses bigger ones if you have the memory.
+    </td>
   </tr>
 </table>
 
----
-
-## What is Satchel?
-
-Satchel is a Mac app that lets you chat with an AI that runs **entirely on your own computer**. It uses free, open language models through [Ollama](https://ollama.com), and keeps everything it knows (chats, memory, documents, models) in a single folder that **you** choose: on your Mac, or on a USB drive.
-
-Plug the drive into another Apple silicon Mac and carry on where you left off.
-
-It is made for ordinary Macs. It runs well on an **8 GB MacBook Air** with a small model, and uses bigger models if you have more memory.
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
 ## Get Satchel
 
@@ -44,77 +46,167 @@ You need a Mac with **Apple silicon** (M1 or newer) and **macOS 14 (Sonoma) or n
 
 ### Option 1: one line in Terminal (easiest)
 
-1. Press **Cmd + Space**, type **Terminal**, press **Enter**.
+1. Press **Cmd + Space**, type **Terminal** and press **Enter**.
 2. Paste this line and press **Enter**:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/art-ship-it/satchel/main/install.sh)"
 ```
 
-Satchel is downloaded, checked, placed in your **Applications** folder inside your home folder (`~/Applications`) and opened. It does **not** ask for an administrator password, and it avoids the macOS "unverified developer" warning.
+Satchel is downloaded, checked, placed in `~/Applications` (the Applications folder inside your home folder) and opened. It **does not ask for an administrator password**, and it avoids the macOS "unverified developer" warning.
 
-Want it on a USB drive instead? Add the drive after the line, like this:
+<details>
+<summary><b>Want it on a USB drive instead?</b></summary>
+
+<br>
+
+Add the drive after the line, like this:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/art-ship-it/satchel/main/install.sh)" -- --to "/Volumes/YourDrive"
 ```
+
+</details>
 
 ### Option 2: download it yourself
 
 1. Open the **[latest release](https://github.com/art-ship-it/satchel/releases/latest)**.
 2. Under **Assets**, download **`Satchel-arm64.zip`**.
 3. Double-click the zip, then drag **Satchel.app** wherever you like: Applications, a folder, or a USB drive.
-4. Open it. If macOS blocks it, run the one command in [the first-launch warning](#macos-says-it-cannot-be-opened).
+4. Open it. If macOS blocks it, use the one command in [the first-launch warning](#macos-says-it-cannot-be-opened).
 
+> [!TIP]
 > **Which file do I need?** Only `Satchel-arm64.zip` (or the `.dmg` if you like drag-to-Applications disk images). Ignore the others: the `.sha256` file is a safety check used by the installer, and "Source code" is for developers.
+
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
 ## First-time setup
 
 The first time you open Satchel, a short setup guides you. It needs the internet **once**, to download the engine and a model.
 
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/setup.png" alt="The Welcome page of the first-run setup"><br><sub>A short guided setup, with no administrator password.</sub></td>
+    <td valign="top" width="50%">
+
 | Step | What happens |
 |---|---|
 | **1. Welcome** | A quick hello. |
-| **2. Where to keep your data** | Choose a folder on this Mac, or a USB or external drive. Satchel creates a **Satchel Data** folder there. If the app itself is already on a drive, that drive is used automatically. |
+| **2. Where to keep your data** | A folder on this Mac, or a USB or external drive. Satchel creates a **Satchel Data** folder there. |
 | **3. Engine** | Satchel downloads the Ollama engine into your folder and checks it is genuine. |
-| **4. Model** | Pick a chat model. Satchel recommends one that fits your Mac's memory (a 4-billion-parameter model for 8 GB, larger ones for 16 GB and up). |
-| **5. Make it yours** | Tell it your name, anything it should always remember, and optionally install a natural-sounding offline voice. |
+| **4. Model** | Pick a chat model. Satchel suggests one that fits your Mac's memory. |
+| **5. Make it yours** | Your name, anything it should always remember, and an optional offline voice. |
 | **6. Done** | Press Start and say hello. |
 
-Everything setup downloads goes into your **Satchel Data** folder.
+</td>
+  </tr>
+</table>
+
+Downloads that are interrupted by a dropped connection are retried and carry on from where they stopped.
 
 ### Mac or USB drive?
 
-| | Folder on the Mac | Folder on a USB / external drive |
+| | Folder on the Mac | Folder on a USB or external drive |
 |---|---|---|
 | Speed | Fastest | Depends on the drive. An SSD is best. |
 | Portable | No | Yes. Plug into another Apple silicon Mac. |
 | Storage used | Your Mac's disk | The drive. Models are several GB. |
 | Where your data lives | On the Mac | On the drive only |
 
-For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose file permissions and are slower. The drive must not be read-only. When your folder is on a drive, use **Safe Eject** in the sidebar so everything is saved before you unplug it.
+For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose file permissions and are slower. The drive must not be read-only. Use **Safe Eject** in the sidebar so everything is saved before you unplug it.
 
-## Features
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
+
+## What it does
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💬 Chat</h3>
+      Saved, searchable, renamable conversations. <b>Talk</b> mode for everyday questions and <b>Code</b> mode with a code panel and colour-highlighted code. Replies appear <b>word by word</b> as they are written, and long chats are trimmed sensibly to fit the model.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Memory</h3>
+      Things you want Satchel to always remember, with categories, search and editing. It picks the memories that matter for each question, so it stays quick and on topic. You decide what is kept.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>📎 Documents and pictures</h3>
+      Attach or drag in PDF, Word, <b>Excel</b> and <b>PowerPoint</b> files, text, code and images. Very large and non-text files are handled safely. Pictures are read by a vision model.
+    </td>
+    <td valign="top">
+      <h3>🎙 Voice</h3>
+      Dictate in your own language with the microphone. Have replies read aloud with the standard Mac voice or an optional natural offline voice (Kokoro) with speed and pitch controls.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>⚡ Quick Ask</h3>
+      Press <b>Control + Option + Space</b> anywhere for a small question bar. It is separate from your chats and is not saved.
+    </td>
+    <td valign="top">
+      <h3>🎨 Light and Dark</h3>
+      <b>Satchel Light</b> and <b>Satchel Dark</b>, more colour presets, and a switch to follow your Mac's appearance automatically.
+    </td>
+  </tr>
+</table>
+
+### Optional extras (all off until you switch them on)
 
 | | |
 |---|---|
-| 💬 **Chat** | Saved conversations, rename and search. **Talk** mode for everyday questions and **Code** mode with a code panel and colour-highlighted code. |
-| 🧠 **Memory** | Things you want Satchel to always remember, with categories, search, editing and suggestions. You are in control of what it keeps. |
-| 📎 **Documents and pictures** | Attach or drag in PDFs, Word, **Excel** and **PowerPoint** files, text, code and images. Pictures are read by a vision model. |
-| 🎙 **Voice** | Dictate with the microphone. Replies can be read aloud with the standard Mac voice or an optional natural offline voice (Kokoro) with speed and pitch controls. |
-| ⚡ **Quick Ask** | Press **Control + Option + Space** anywhere for a small question bar. It is separate from your chats and is not saved. |
-| 🔎 **Web search** *(optional)* | **Off by default.** If you switch it on, Satchel searches DuckDuckGo and Wikipedia with no account. Only your search words leave the Mac. |
-| 🛠 **Actions** *(optional)* | **Off by default.** Lets Satchel add calendar events, draft emails, work with files in your folder, run commands and run your own Shortcuts, and it **always shows what it will do and asks first**. |
-| 🎨 **Pictures from text** *(optional)* | **Off by default.** Connects to the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
-| 🗂 **Your own folder** | One **Satchel Data** folder holds everything. Back it up by copying it. |
-| ⏏ **Safe Eject** | One button saves everything and ejects your drive. |
-| 🟠 **A warm look** | An orange theme with light and dark appearance and colour presets. |
+| 🔎 **Web search** | Searches DuckDuckGo and Wikipedia with no account. Only your search words leave the Mac. |
+| 🛠 **Actions** | Add calendar events, draft emails, work with files in your folder, run commands and run your own Shortcuts. It **always shows what it will do and asks first**. See [Safe by design](#safe-by-design). |
+| 🖼 **Pictures from text** | Connects to the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
+
+### Look and feel
+
+<div align="center">
+<img src="docs/screenshots/themes.png" width="860" alt="Satchel Light on the left and Satchel Dark on the right, showing the same chat.">
+<br><sub>Satchel Light and Satchel Dark. Turn on "Match macOS appearance" and it switches with your Mac.</sub>
+</div>
+
+<br>
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/memory.png" alt="The Memory screen"><br><sub>Memory you control</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/settings.png" alt="The Settings screen"><br><sub>Themes, colours and every setting in one place</sub></td>
+  </tr>
+</table>
+
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
+
+## Safe by design
+
+An assistant that can touch your files and run commands has to earn trust. Satchel is built so it cannot surprise you.
+
+<table>
+  <tr>
+    <td width="42%" valign="top"><img src="docs/screenshots/approval.png" alt="An approval window showing a command, a warning and Deny selected by default"></td>
+    <td width="58%" valign="top">
+
+- **It asks before it acts.** Every action is shown in plain words first. Nothing runs until you say so.
+- **Risky actions start on Deny.** A command that deletes things or touches files outside your Satchel folder shows a clear warning, defaults to **Deny** and cannot be set to "always allow".
+- **Sensitive places get an extra warning.** Reading or changing things like your SSH keys, saved passwords, browser data, shell startup files or system folders shows why it matters and starts on **Deny**.
+- **Outside text cannot take control.** After Satchel reads something from outside (an email, a web page, a file), the riskiest actions are switched off for that turn, so a hidden instruction in that text cannot make it run a command.
+- **Secrets stay out of logs.** Passwords and keys that appear in a command are hidden in the action log.
+- **Everything has a time limit and a Stop button.**
+
+</td>
+  </tr>
+</table>
+
+**Your files are protected too.** Saves are written atomically, and a recent backup copy is kept next to each important file. If you pull the drive out by accident, Satchel notices, stops writing, and tells you instead of quietly saving somewhere else. Use **Safe Eject** and everything is saved first.
+
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
 ## Privacy
 
 - Chats, memory, documents and models are stored **only** in the Satchel Data folder you chose.
 - Satchel has **no account, no tracking and no cloud AI**. The model runs on your Mac.
-- The internet is used only to: download the engine and models during setup (from GitHub and the Ollama model library), install the optional voice, and run web search **if you switch it on**.
+- The internet is used only to download the engine and models during setup (from GitHub and the Ollama model library), to install the optional voice, and to run web search **if you switch it on**.
 - The engine Satchel starts can be reached from **this Mac only**.
 - macOS keeps some records of its own, such as recent items, permission choices and system logs. Satchel cannot remove those, so no Mac app can honestly promise to leave *no* trace.
 
@@ -126,13 +218,16 @@ Ask for a picture with `/image a lighthouse at sunset` or by saying "draw a pict
 
 Turn it on in **Settings → AI models → Picture maker**:
 
-- **Draw Things app** (recommended): install the free Draw Things app, download a small image model inside it, open its settings and switch on the API server (port 7860). Satchel pauses its chat model to free memory, asks Draw Things for the picture and saves it in your **Generated** folder. Note that Draw Things keeps its own settings and models in your Mac's Library folder, outside your Satchel folder.
+- **Draw Things app** (recommended): install the free Draw Things app, download a small image model inside it, open its settings and switch on the API server (port 7860). Satchel pauses its chat model to free memory, asks Draw Things for the picture and saves it in your **Generated** folder. Draw Things keeps its own settings and models in your Mac's Library folder, outside your Satchel folder.
 - **Ollama image model** (experimental): for Macs with plenty of memory, if your Ollama build offers image models.
+
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
 ## Troubleshooting
 
 ### macOS says it cannot be opened
-Satchel is not notarised by Apple, so a browser download is marked "from the internet". There are three ways past it. Use whichever you like:
+
+Satchel is not notarised by Apple, so a browser download is marked "from the internet". There are three ways past it:
 
 **A. Use Option 1 above.** The one-line install never gets the mark, so there is no warning.
 
@@ -142,7 +237,7 @@ Satchel is not notarised by Apple, so a browser download is marked "from the int
 xattr -dr com.apple.quarantine /path/to/Satchel.app
 ```
 
-For example, if Satchel is in your Applications folder: `xattr -dr com.apple.quarantine /Applications/Satchel.app`. It prints nothing when it works, needs no password, and you only do it once per download. Then open Satchel normally.
+For example, if Satchel is in your Applications folder: `xattr -dr com.apple.quarantine /Applications/Satchel.app`. It prints nothing when it works, needs no password, and you only do it once per download.
 
 **C. Use the settings screen.**
 1. Try to open Satchel once, then click **Done** (not Move to Bin).
@@ -150,24 +245,55 @@ For example, if Satchel is in your Applications folder: `xattr -dr com.apple.qua
 3. Confirm. You only do this once.
 
 ### Other common problems
+
 - **Setup cannot use my drive**: make sure it is unlocked, mounted and not read-only. Use APFS or Mac OS Extended, or try a folder on the Mac.
-- **Downloads fail**: check your internet. School and work networks sometimes block GitHub. Try another network.
+- **Downloads fail**: check your internet. School and work networks sometimes block GitHub. Try another network, then press Download again to carry on.
 - **It is slow**: choose a smaller model in Settings, quit heavy apps, and keep the folder on an SSD.
-- **Dictation does not work**: allow Microphone and Speech Recognition for Satchel in System Settings → Privacy & Security.
+- **Dictation does not work**: allow Microphone and Speech Recognition for Satchel in System Settings → Privacy & Security. Your language must support on-device recognition.
 
 More help: [docs/troubleshooting.md](docs/troubleshooting.md). Still stuck? [Open an issue](https://github.com/art-ship-it/satchel/issues/new/choose).
 
 ## Questions
 
-**Is it free?** Yes. Satchel is free and open source under the MIT licence. The models it downloads have their own licences.
+<details>
+<summary><b>Is it free?</b></summary>
 
-**Does it need the internet?** Only for setup and for the optional features above. Day to day it works offline.
+Yes. Satchel is free and open source under the MIT licence. The models it downloads have their own licences.
+</details>
 
-**Does it work on Intel Macs or Windows?** No. It needs Apple silicon and macOS 14 or newer.
+<details>
+<summary><b>Does it need the internet?</b></summary>
 
-**Can I move my data?** Yes. Quit Satchel and copy the **Satchel Data** folder. To use it from another Mac, put the folder on a drive and open Satchel from that drive.
+Only for setup and for the optional features above. Day to day it works offline.
+</details>
 
-**How do I remove it completely?** Open **Settings → Danger zone**, type `DELETE` and press **Delete Satchel and all its files**. That permanently removes your Satchel folder (chats, memory, models, engine, voice), the app itself, and its settings, caches and permission records on your Mac. Or do it by hand: quit Satchel and delete **Satchel.app** and your **Satchel Data** folder (on the Mac default it is `~/Library/Application Support/Satchel`).
+<details>
+<summary><b>Does it work on Intel Macs or Windows?</b></summary>
+
+No. It needs Apple silicon and macOS 14 or newer.
+</details>
+
+<details>
+<summary><b>Can I move my data?</b></summary>
+
+Yes. Quit Satchel and copy the **Satchel Data** folder. To use it from another Mac, put the folder on a drive and open Satchel from that drive.
+</details>
+
+<details>
+<summary><b>How do I remove it completely?</b></summary>
+
+Open **Settings → Danger zone**, type `DELETE` and press **Delete Satchel and all its files**. That permanently removes your Satchel folder (chats, memory, models, engine, voice), the app itself, and its settings, caches and permission records on your Mac. There is no undo.
+
+Or do it by hand: quit Satchel and delete **Satchel.app** and your **Satchel Data** folder (on the Mac default it is `~/Library/Application Support/Satchel`).
+</details>
+
+<details>
+<summary><b>Does it work with VoiceOver?</b></summary>
+
+Icon-only buttons have spoken labels, so VoiceOver reads what each one does. If something is missing, please [open an issue](https://github.com/art-ship-it/satchel/issues/new/choose).
+</details>
+
+<img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
 ## For developers
 
@@ -182,11 +308,21 @@ open build/Satchel.app
 
 `bash scripts/build_app.sh --package` also makes the zip, checksum and disk image used for releases. The project is also a Swift package, so you can open the folder in Xcode.
 
-The source is a single SwiftUI app in `Sources/Satchel`, split by area: chat (`AppModel`, `ChatScreen`), memory, files, voice (`KokoroServer`), setup (`Setup`, `SetupView`) and more. See [docs/how-it-works.md](docs/how-it-works.md).
+Run the tests with:
 
-**Publishing a release:** push a tag such as `v1.0.0`. The **Release** workflow builds the app on GitHub's Macs and attaches `Satchel-arm64.zip`, its checksum and the `.dmg`.
+```bash
+swift test
+```
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
+The tests cover the parts that must never go wrong: safe saving, the action-safety rules, and memory and context trimming. They also run on every push through the **Tests** workflow.
+
+The source is a SwiftUI app in `Sources/Satchel`, split by area: chat (`AppModel`, `ChatScreen`), safety (`StorageSafety`, `ActionSafety`), memory and context (`Recall`), voice (`KokoroServer`), setup (`Setup`, `SetupView`) and more. See [docs/how-it-works.md](docs/how-it-works.md).
+
+**Publishing a release:** push a tag such as `v1.1.0`. The **Release** workflow builds the app on GitHub's Macs and attaches `Satchel-arm64.zip`, its checksum and the `.dmg`.
+
+**Screenshots:** the README and the website both read from [`docs/screenshots/`](docs/screenshots). Replace a file there, keeping its name, and both update. See [docs/screenshots/README.md](docs/screenshots/README.md).
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

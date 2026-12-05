@@ -96,6 +96,12 @@ struct SettingsScreen: View {
                     Text(tab.blurb).font(.system(size:12)).foregroundStyle(Brand.muted)
                 }
                 section("THEMES", subtitle:"Choose a coordinated palette. Text, surfaces, controls and accents are designed to work together.") {
+                    Toggle(isOn:Binding(get:{ app.matchSystemAppearance }, set:{ app.matchSystemAppearance=$0; app.saveSettings() })) {
+                        VStack(alignment:.leading,spacing:2) {
+                            Text("Match macOS appearance").font(.system(size:12,weight:.semibold)).foregroundStyle(Brand.text)
+                            Text("Uses Satchel Light when your Mac is in light mode and Satchel Dark when it is in dark mode.").font(.system(size:11)).foregroundStyle(Brand.muted)
+                        }
+                    }.toggleStyle(.switch)
                     LazyVGrid(columns:columns,spacing:12) { ForEach(ThemePreset.allCases) { preset in themeCard(preset) } }
                 }
                 section("CUSTOM COLOURS", subtitle:"Override individual interface colours. Changes are applied immediately and saved automatically.") {
@@ -126,7 +132,7 @@ struct SettingsScreen: View {
                         Button("Upload icon…") { app.chooseApplicationIcon() }.buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
                     }
                 }
-                section("VOICE · KOKORO NEURAL SPEECH",subtitle:"Generate natural British English speech locally on the SanDisk. Apple speech remains available as a fallback.") {
+                section("VOICE · KOKORO NEURAL SPEECH",subtitle:"Generate natural speech locally, on this Mac. Apple speech remains available as a fallback.") {
                     Toggle("Enable spoken responses",isOn:$app.voiceEnabled).tint(Brand.accent)
                         .onChange(of:app.voiceEnabled) { _, _ in app.saveSettings() }
                     Toggle("Automatically speak Talk mode replies",isOn:$app.autoSpeakResponses).tint(Brand.accent)
@@ -360,7 +366,7 @@ struct SettingsScreen: View {
     @ViewBuilder private func themeCard(_ preset:ThemePreset)->some View {
         let p=preset.palette; let selected=app.selectedTheme==preset.rawValue
         Button {
-            withAnimation(.easeInOut(duration:0.2)) { app.selectedTheme=preset.rawValue; app.customColours.removeAll(); app.applyTheme(); app.saveSettings() }
+            withAnimation(.easeInOut(duration:0.2)) { app.matchSystemAppearance=false; app.selectedTheme=preset.rawValue; app.customColours.removeAll(); app.applyTheme(); app.saveSettings() }
         } label: {
             VStack(alignment:.leading,spacing:10) {
                 HStack(spacing:4) {
@@ -368,7 +374,7 @@ struct SettingsScreen: View {
                 }
                 HStack {
                     VStack(alignment:.leading,spacing:3) {
-                        Text(preset.rawValue).font(.system(size:13,weight:.semibold)).foregroundStyle(p.text)
+                        Text(preset.title).font(.system(size:13,weight:.semibold)).foregroundStyle(p.text)
                         Text(preset.subtitle).font(.system(size:10)).foregroundStyle(p.muted).lineLimit(2)
                     }
                     Spacer()

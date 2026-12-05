@@ -2,6 +2,12 @@
 
 ## 1.1.0
 
+- Safer saving: if the drive is unplugged while you chat, changes that could not be saved are kept and saved automatically when the same drive comes back
+- If a different drive with the same name is connected, Satchel stops and asks before writing anything to it
+- The engine is stopped straight away when the drive is removed
+- Settings, chats and memory are saved all-or-nothing, and chats and memory keep a ".previous" copy of the last version
+- The action log no longer grows without limit
+- Automated tests for saving, backups and log rotation
 - Danger zone in Settings: one button deletes the app and everything Satchel has stored, after a typed confirmation
 - "Back to Satchel" on the setup welcome page, and Run setup again now starts from the beginning
 - Reads Excel (.xlsx) and PowerPoint (.pptx) files
@@ -11,6 +17,17 @@
 - Optional Shortcuts action: list and run your Apple Shortcuts, always with approval
 - Settings reorganised into sections with a list on the left
 - Orange satchel icon replaces the old letter badge
+- Satchel Light and Satchel Dark themes, plus a switch to match your Mac's light and dark appearance
+- Replies now appear as they are written instead of all at once
+- The chat scrolls to the newest message
+- Long chats are trimmed by size, not just by message count, so the model's instructions and memory are never pushed out. When older messages are left out, the reply says so
+- Memory: a large collection now sends only what is important or relevant to your message, within a size limit, and saving a memory that looks related to an existing one tells you
+- Approval windows now explain in plain words what a command or script could do (deleting, overwriting, installing, connecting to the internet). Risky ones default to Deny and cannot be allowed for the whole chat
+- Reading or writing password, key, history and startup files always asks first
+- After Satchel reads an email, file, web page or attachment, actions that run commands, scripts, shortcuts or keystrokes are switched off for the rest of that message, so text inside the content cannot steer them
+- Passwords, tokens and keys are hidden in the action log
+- Labels for VoiceOver on buttons that only show an icon
+- More automated tests (actions, context limits, memory)
 
 ## 1.0.0
 

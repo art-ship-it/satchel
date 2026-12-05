@@ -25,7 +25,7 @@ enum WebSearch {
         configuration.timeoutIntervalForResource = 20
         configuration.httpAdditionalHeaders = [
             "User-Agent": WebSearch.userAgent,
-            "Accept-Language": "en-GB,en;q=0.9"
+            "Accept-Language": "\(Locale.preferredLanguages.prefix(2).joined(separator: ",")),en;q=0.8"
         ]
         return URLSession(configuration: configuration)
     }()

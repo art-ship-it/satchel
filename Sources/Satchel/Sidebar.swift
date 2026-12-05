@@ -148,7 +148,7 @@ struct Sidebar: View {
                                     if selectedIDs.contains(item.id) { selectedIDs.remove(item.id) } else { selectedIDs.insert(item.id) }
                                 } label: {
                                     HStack(spacing: 8) {
-                                        Image(systemName: selectedIDs.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                        Image(systemName: selectedIDs.contains(item.id) ? "checkmark.circle.fill" : "circle").accessibilityLabel(selectedIDs.contains(item.id) ? "Selected" : "Not selected")
                                             .foregroundStyle(selectedIDs.contains(item.id) ? Brand.accent : Brand.muted)
                                         Text(item.title).lineLimit(1).font(.system(size: 11)).foregroundStyle(Brand.text)
                                         Spacer(minLength: 0)
@@ -187,14 +187,14 @@ struct Sidebar: View {
                                     }
                                     Button { renameText = item.title; renamingID = item.id } label: {
                                         Image(systemName: "pencil").font(.system(size: 10)).foregroundStyle(Brand.muted)
-                                    }.buttonStyle(.plain).help("Rename")
+                                    }.buttonStyle(.plain).help("Rename").accessibilityLabel("Rename this chat")
                                 }
 
                                 Button { app.deleteConversation(item) } label: {
 
                                     Image(systemName: "trash").font(.system(size: 10)).foregroundStyle(Brand.muted)
 
-                                }.buttonStyle(.plain).padding(.trailing, 7)
+                                }.buttonStyle(.plain).padding(.trailing, 7).accessibilityLabel("Delete this chat")
 
                             }
 

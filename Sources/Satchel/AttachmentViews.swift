@@ -37,7 +37,7 @@ struct PendingAttachmentCard: View {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 14)).foregroundStyle(Brand.muted)
             }
             .buttonStyle(.plain)
-            .help("Remove this attachment")
+            .help("Remove this attachment").accessibilityLabel("Remove this attachment")
         }
         .padding(8)
         .background(Brand.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 10))

@@ -79,7 +79,7 @@ struct QuickAskView: View {
                 Text("SATCHEL").font(.system(size:12,weight:.bold)).tracking(1.1)
                 Text("QUICK ASK").font(.system(size:9,weight:.semibold)).foregroundStyle(Brand.muted)
                 Spacer()
-                Button(action:close) { Image(systemName:"xmark").font(.system(size:11,weight:.semibold)) }.buttonStyle(.plain)
+                Button(action:close) { Image(systemName:"xmark").font(.system(size:11,weight:.semibold)).accessibilityLabel("Close") }.buttonStyle(.plain)
             }
             HStack(spacing:10) {
                 Image(systemName:"magnifyingglass").foregroundStyle(Brand.muted)
@@ -87,7 +87,7 @@ struct QuickAskView: View {
                     .textFieldStyle(.plain).font(.system(size:16))
                     .onSubmit { app.quickAskSubmit() }
                 Button(action:{ app.quickAskSubmit() }) {
-                    Image(systemName:"arrow.up").font(.system(size:12,weight:.bold))
+                    Image(systemName:"arrow.up").font(.system(size:12,weight:.bold)).accessibilityLabel("Ask")
                         .foregroundStyle(Brand.buttonText).frame(width:32,height:32)
                         .background(Brand.accent,in:RoundedRectangle(cornerRadius:9))
                 }.buttonStyle(.plain).disabled(app.quickAskQuestion.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || app.quickBusy)

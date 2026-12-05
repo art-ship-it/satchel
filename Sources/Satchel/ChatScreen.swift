@@ -58,6 +58,7 @@ struct ChatScreen: View {
 
             } else {
 
+                ScrollViewReader { scrollProxy in
                 ScrollView {
 
                     LazyVStack(spacing: 18) {
@@ -68,6 +69,9 @@ struct ChatScreen: View {
 
                         }
 
+                        if app.isSending && !app.streamingText.isEmpty {
+                            MessageBubble(message: ChatMessage(role: "assistant", content: app.streamingText))
+                        }
                         if app.isSending {
 
                             HStack {
@@ -84,10 +88,15 @@ struct ChatScreen: View {
 
                         }
 
+                        Color.clear.frame(height: 1).id("chat-bottom")
                     }
 
                     .padding(.vertical, 24)
 
+                }
+                .onChange(of: app.messages.count) { _, _ in scrollProxy.scrollTo("chat-bottom", anchor: .bottom) }
+                .onChange(of: app.isSending) { _, _ in scrollProxy.scrollTo("chat-bottom", anchor: .bottom) }
+                .onChange(of: app.streamingText.count / 60) { _, _ in scrollProxy.scrollTo("chat-bottom", anchor: .bottom) }
                 }
 
             }
@@ -117,7 +126,7 @@ struct ChatScreen: View {
                             Text(pair.element).font(.system(size: 11)).foregroundStyle(Brand.text).lineLimit(2)
                             Spacer()
                             Button { app.removeChatNote(at: pair.offset) } label: {
-                                Image(systemName: "xmark").font(.system(size: 9))
+                                Image(systemName: "xmark").font(.system(size: 9)).accessibilityLabel("Remove this note")
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(Brand.muted)
@@ -152,7 +161,7 @@ struct ChatScreen: View {
 
                         Image(systemName: "paperclip").font(.system(size: 16)).foregroundStyle(Brand.muted)
 
-                    }.buttonStyle(.plain).help("Attach a document")
+                    }.buttonStyle(.plain).help("Attach a document").accessibilityLabel("Attach a document")
 
 
 
@@ -171,13 +180,13 @@ struct ChatScreen: View {
                     Button { app.isListening ? app.stopListening() : app.startListening() } label: {
                         Image(systemName: app.isListening ? "stop.circle.fill" : "mic")
                             .font(.system(size: 16)).foregroundStyle(app.isListening ? Brand.accent : Brand.muted)
-                    }.buttonStyle(.plain).help(app.isListening ? "Stop dictation" : "Dictate a message")
+                    }.buttonStyle(.plain).help(app.isListening ? "Stop dictation" : "Dictate a message").accessibilityLabel(app.isListening ? "Stop dictation" : "Dictate a message")
 
                     WebModeMenu()
 
                     Button { app.sendTapped() } label: {
 
-                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).accessibilityLabel("Send message").foregroundStyle(.white)
 
                             .frame(width: 34, height: 34).background(Brand.accent, in: RoundedRectangle(cornerRadius: 9))
 
@@ -253,7 +262,7 @@ struct WebModeMenu: View {
             Button("Always search the web") { app.webMode = "On"; app.saveSettings() }
             Button("Off: stay fully offline") { app.webMode = "Off"; app.saveSettings() }
         } label: {
-            Image(systemName: app.webMode == "Off" ? "wifi.slash" : "globe")
+            Image(systemName: app.webMode == "Off" ? "wifi.slash" : "globe").accessibilityLabel("Web search: \(app.webMode)")
                 .font(.system(size: 15))
                 .foregroundStyle(app.webMode == "Off" ? Brand.muted : Brand.accent)
         }
