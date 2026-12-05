@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0
+## 1.2.0
 
 - Safer saving: if the drive is unplugged while you chat, changes that could not be saved are kept and saved automatically when the same drive comes back
 - If a different drive with the same name is connected, Satchel stops and asks before writing anything to it
@@ -8,15 +8,6 @@
 - Settings, chats and memory are saved all-or-nothing, and chats and memory keep a ".previous" copy of the last version
 - The action log no longer grows without limit
 - Automated tests for saving, backups and log rotation
-- Danger zone in Settings: one button deletes the app and everything Satchel has stored, after a typed confirmation
-- "Back to Satchel" on the setup welcome page, and Run setup again now starts from the beginning
-- Reads Excel (.xlsx) and PowerPoint (.pptx) files
-- Colour-highlighted code in code blocks
-- Quick Ask is now separate from your chats, with Copy, Open in chat and Clear
-- Voice pitch control for the natural voice
-- Optional Shortcuts action: list and run your Apple Shortcuts, always with approval
-- Settings reorganised into sections with a list on the left
-- Orange satchel icon replaces the old letter badge
 - Satchel Light and Satchel Dark themes, plus a switch to match your Mac's light and dark appearance
 - Replies now appear as they are written instead of all at once
 - The chat scrolls to the newest message
@@ -37,6 +28,18 @@
 - The model is warmed up in the background so the first reply is quicker
 - Large and binary files are handled safely instead of being read as text
 - Dictation and Quick Ask follow the language and region of your Mac
+
+## 1.1.0
+
+- Danger zone in Settings: one button deletes the app and everything Satchel has stored, after a typed confirmation
+- "Back to Satchel" on the setup welcome page, and Run setup again now starts from the beginning
+- Reads Excel (.xlsx) and PowerPoint (.pptx) files
+- Colour-highlighted code in code blocks
+- Quick Ask is now separate from your chats, with Copy, Open in chat and Clear
+- Voice pitch control for the natural voice
+- Optional Shortcuts action: list and run your Apple Shortcuts, always with approval
+- Settings reorganised into sections with a list on the left
+- Orange satchel icon replaces the old letter badge
 
 ## 1.0.0
 
