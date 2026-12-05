@@ -1,0 +1,36 @@
+name: Image helper
+on:
+  push:
+    branches: [main, image-helper]
+    paths: ['ImageHelper/**', '.github/workflows/image-helper.yml']
+  pull_request:
+    paths: ['ImageHelper/**', '.github/workflows/image-helper.yml']
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+      - name: Build satchel-draw with xcodebuild
+        working-directory: ImageHelper
+        run: |
+          set -o pipefail
+          xcodebuild -scheme satchel-draw -configuration Release \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath ../build/helper \
+            -skipPackagePluginValidation -skipMacroValidation \
+            build 2>&1 | tee ../build/xcodebuild.log | tail -n 80
+      - name: What was produced
+        run: |
+          find build/helper/Build/Products -maxdepth 3 | head -50
+          file build/helper/Build/Products/Release/satchel-draw
+          find build/helper/Build/Products -name '*.metallib' | head
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
