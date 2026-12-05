@@ -19,7 +19,12 @@ jobs:
         working-directory: ImageHelper
         run: |
           set -o pipefail
-          xcodebuild -scheme satchel-draw -configuration Release \
+          mkdir -p ../build
+          xcodebuild -list
+          SCHEME=$(xcodebuild -list | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -i -m1 'satchel-draw' || true)
+          [ -n "$SCHEME" ] || SCHEME=$(xcodebuild -list | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -i -m1 'SatchelDraw' || true)
+          echo "scheme: $SCHEME"
+          xcodebuild -scheme "$SCHEME" -configuration Release \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath ../build/helper \
             -skipPackagePluginValidation -skipMacroValidation \
