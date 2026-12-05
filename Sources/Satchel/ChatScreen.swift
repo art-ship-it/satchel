@@ -135,6 +135,19 @@ struct ChatScreen: View {
                 }
                 .padding(.horizontal, 26).padding(.vertical, 4)
             }
+            if let conflict = app.memoryConflict {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Brand.accent)
+                    Text("Saved. It looks like an older memory: \u{201C}\(conflict.oldText)\u{201D}")
+                        .font(.system(size: 11)).foregroundStyle(Brand.text).lineLimit(2)
+                    Spacer()
+                    Button("Replace the old one") { app.resolveMemoryConflict(replaceOld: true) }
+                        .buttonStyle(.borderedProminent).tint(Brand.accent).controlSize(.small)
+                    Button("Keep both") { app.resolveMemoryConflict(replaceOld: false) }
+                        .buttonStyle(.bordered).controlSize(.small)
+                }
+                .padding(.horizontal, 26).padding(.vertical, 6)
+            }
             if !app.memoryFlash.isEmpty {
                 Text(app.memoryFlash)
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(Brand.accent)

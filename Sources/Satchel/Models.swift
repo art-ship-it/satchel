@@ -152,3 +152,11 @@ struct PendingAttachment: Identifiable {
 }
 
 // MARK: asking the AI to draw
+
+/// A new memory that looks like an older one. The person chooses to replace the old one or keep both.
+struct MemoryConflict: Identifiable {
+    let id = UUID()
+    let newID: UUID
+    let oldID: UUID
+    let oldText: String
+}

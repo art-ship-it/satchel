@@ -52,6 +52,7 @@ final class AppModel: ObservableObject {
     @Published var memorySuggestions: [MemoryItem] = []
     @Published var memorySearch = ""
     @Published var memoryFlash = ""
+    @Published var memoryConflict: MemoryConflict?
     @Published var isEjecting = false
 
     @Published var modelName = "qwen3:4b-instruct"
@@ -1284,10 +1285,11 @@ final class AppModel: ObservableObject {
             return false
         }
         let related = MemoryRanking.relatedMemory(to: text, category: category, among: memories.map { (text: $0.text, category: $0.category) })
-        memories.append(MemoryItem(text: text, category: category, importance: min(3, max(1, importance))))
+        let item = MemoryItem(text: text, category: category, importance: min(3, max(1, importance)))
+        memories.append(item)
         saveMemories()
-        if let related = related {
-            status = "Saved. It looks related to \u{201C}\(related)\u{201D}. If the new one replaces it, delete the old memory."
+        if let related = related, let old = memories.first(where: { $0.text == related && $0.id != item.id }) {
+            memoryConflict = MemoryConflict(newID: item.id, oldID: old.id, oldText: old.text)
         }
         return true
     }
@@ -1301,6 +1303,13 @@ final class AppModel: ObservableObject {
         memories[index].importance = min(3, max(1, importance))
         memories[index].updated = Date()
         saveMemories()
+    }
+
+    /// Settles a new memory that looks like an older one: replace the old one, or keep both.
+    func resolveMemoryConflict(replaceOld: Bool) {
+        guard let conflict = memoryConflict else { return }
+        if replaceOld { deleteMemory(id: conflict.oldID) }
+        memoryConflict = nil
     }
 
     func deleteMemory(id: UUID) {
@@ -2792,6 +2801,10 @@ final class AppModel: ObservableObject {
         } else {
             try? line.write(to: file, atomically: true, encoding: .utf8)
         }
+    }
+
+    func recentActions(limit: Int = 40) -> [ActionLog.Entry] {
+        ActionLog.recent(at: root.appendingPathComponent("Logs/actions.log"), limit: limit)
     }
 
     func revealActionLog() {

@@ -14,6 +14,42 @@ import ApplicationServices
 import CryptoKit
 import UniformTypeIdentifiers
 
+struct ActionHistoryView: View {
+    @EnvironmentObject var app: AppModel
+    @State private var open = false
+    @State private var entries: [ActionLog.Entry] = []
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $open) {
+            if entries.isEmpty {
+                Text("Nothing has been logged yet. Actions you allow will appear here.")
+                    .font(.system(size: 11)).foregroundStyle(Brand.muted)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(entries) { entry in
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 8) {
+                                Text(entry.action).font(.system(size: 11, weight: .semibold)).foregroundStyle(Brand.text)
+                                if let when = entry.when {
+                                    Text(when.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 10)).foregroundStyle(Brand.muted)
+                                }
+                            }
+                            Text(entry.details).font(.system(size: 10)).foregroundStyle(Brand.muted).lineLimit(2)
+                            if !entry.result.isEmpty {
+                                Text(entry.result).font(.system(size: 10)).foregroundStyle(Brand.muted).lineLimit(2)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+        } label: {
+            Text("Recent actions").font(.system(size: 12, weight: .semibold))
+        }
+        .onChange(of: open) { _, isOpen in if isOpen { entries = app.recentActions() } }
+    }
+}
+
 struct SettingsScreen: View {
     @EnvironmentObject var app: AppModel
     @State private var customModel = ""
@@ -298,6 +334,7 @@ struct SettingsScreen: View {
                         }.buttonStyle(.bordered)
                         Button("Show action log") { app.revealActionLog() }.buttonStyle(.bordered)
                     }
+                    ActionHistoryView()
                 }
                 section("LOCAL AI ENGINE",subtitle:"The models run locally through Ollama. No administrator access is used.") {
                     Text("Private engine on 127.0.0.1:11435. Satchel starts it from your Satchel folder and stops it when you quit. The engine itself never connects to any other server.").font(.system(size:10)).foregroundStyle(Brand.muted)

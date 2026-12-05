@@ -139,3 +139,5 @@ enum MemoryRanking {
         return chosen
     }
 }
+
+// MARK: - Action history (read-only view of Logs/actions.log)

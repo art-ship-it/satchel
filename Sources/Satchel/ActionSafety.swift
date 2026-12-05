@@ -190,3 +190,41 @@ enum ActionSafety {
         return false
     }
 }
+
+enum ActionLog {
+    struct Entry: Identifiable, Equatable {
+        let id: Int
+        let when: Date?
+        let action: String
+        let details: String
+        let result: String
+    }
+
+    /// Turns the text of actions.log into entries, newest first. Lines that do not fit the format are skipped.
+    /// Each line reads: time | action | details | result
+    static func parse(_ text: String, limit: Int = 40) -> [Entry] {
+        let formatter = ISO8601DateFormatter()
+        var entries: [Entry] = []
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+        for (number, line) in lines.enumerated() {
+            let parts = line.components(separatedBy: " | ")
+            guard parts.count >= 4 else { continue }
+            entries.append(Entry(id: number, when: formatter.date(from: parts[0]), action: parts[1],
+                                 details: parts[2], result: parts[3...].joined(separator: " | ")))
+        }
+        return Array(entries.reversed().prefix(max(0, limit)))
+    }
+
+    /// Reads at most the last `maxBytes` of the file, so a big log never slows the window down.
+    static func recent(at url: URL, limit: Int = 40, maxBytes: Int = 120_000) -> [Entry] {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return [] }
+        defer { try? handle.close() }
+        let size = (try? handle.seekToEnd()) ?? 0
+        let start = size > UInt64(maxBytes) ? size - UInt64(maxBytes) : 0
+        try? handle.seek(toOffset: start)
+        let data = (try? handle.readToEnd()) ?? Data()
+        var text = String(decoding: data, as: UTF8.self)
+        if start > 0, let newline = text.firstIndex(of: "\n") { text = String(text[text.index(after: newline)...]) }
+        return parse(text, limit: limit)
+    }
+}
