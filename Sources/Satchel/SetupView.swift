@@ -20,11 +20,14 @@ struct RootView: View {
     @EnvironmentObject var app: AppModel
 
     var body: some View {
-        if app.needsSetup {
-            SetupView()
-        } else {
-            MainView()
+        Group {
+            if app.needsSetup {
+                SetupView()
+            } else {
+                MainView()
+            }
         }
+        .modifier(UpdateHost())
     }
 }
 

@@ -32,6 +32,8 @@ swiftc -O -swift-version 5 -parse-as-library \
 
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" "$ROOT/Resources/Info.plist" > "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# the changelog travels inside the app so "What's new" works offline
+[ -f "$ROOT/CHANGELOG.md" ] && cp "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/CHANGELOG.md"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "Signing (ad hoc) ..."

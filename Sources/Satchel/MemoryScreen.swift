@@ -142,10 +142,10 @@ struct MemoryRow: View {
                         editing = true
                     } label: {
                         Image(systemName: "pencil")
-                    }.buttonStyle(.plain).foregroundStyle(Brand.muted).help("Edit")
+                    }.buttonStyle(.plain).foregroundStyle(Brand.muted).help("Edit").accessibilityLabel("Edit this memory")
                     Button { app.deleteMemory(id: item.id) } label: {
                         Image(systemName: "trash")
-                    }.buttonStyle(.plain).foregroundStyle(Brand.muted).help("Delete")
+                    }.buttonStyle(.plain).foregroundStyle(Brand.muted).help("Delete").accessibilityLabel("Delete this memory")
                 }
             }
         }

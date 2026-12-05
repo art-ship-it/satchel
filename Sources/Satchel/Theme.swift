@@ -45,6 +45,7 @@ struct KokoroVoiceOption: Identifiable {
 
 enum ThemePreset: String, CaseIterable, Identifiable {
     case satchel = "Satchel"
+    case satchelLight = "Satchel Light"
     case nebula = "Nebula"
     case midnight = "Midnight"
     case clarity = "Clarity"
@@ -53,9 +54,12 @@ enum ThemePreset: String, CaseIterable, Identifiable {
     case amber = "Amber"
     case paper = "Paper"
     var id: String { rawValue }
+    /// Name shown to people. The stored value of the dark theme stays "Satchel" so existing settings keep working.
+    var title: String { self == .satchel ? "Satchel Dark" : rawValue }
     var subtitle: String {
         switch self {
         case .satchel: return "Warm leather brown, burnt orange and cream"
+        case .satchelLight: return "Soft cream, deep orange and warm brown ink"
         case .nebula: return "Deep navy, luminous teal and soft champagne"
         case .midnight: return "Charcoal, violet and cool silver"
         case .clarity: return "Clean white, balanced blue and slate"
@@ -69,6 +73,8 @@ enum ThemePreset: String, CaseIterable, Identifiable {
         switch self {
         case .satchel:
             return ThemePalette(background: Color(hex:"1E1713")!, sidebar: Color(hex:"17110D")!, surface: Color(hex:"2A201A")!, accent: Color(hex:"F28C38")!, secondaryAccent: Color(hex:"F3D9B1")!, text: Color(hex:"FAF3EA")!, muted: Color(hex:"BBAA99")!, border: Color(hex:"4A3A2E")!, userBubble: Color(hex:"4A3322")!, assistantBubble: Color(hex:"2A201A")!, buttonText: Color(hex:"20120A")!, link: Color(hex:"FFB26B")!, selection: Color(hex:"6B4425")!, loader: Color(hex:"F28C38")!, isDark:true)
+        case .satchelLight:
+            return ThemePalette(background: Color(hex:"F7F1E8")!, sidebar: Color(hex:"EFE5D6")!, surface: Color(hex:"FFFCF7")!, accent: Color(hex:"C75B12")!, secondaryAccent: Color(hex:"8A5A33")!, text: Color(hex:"2A1D14")!, muted: Color(hex:"6F5C4B")!, border: Color(hex:"E2D3BE")!, userBubble: Color(hex:"F6E2CB")!, assistantBubble: Color(hex:"FFFCF7")!, buttonText: Color(hex:"FFFFFF")!, link: Color(hex:"A84A0C")!, selection: Color(hex:"F4D5B0")!, loader: Color(hex:"C75B12")!, isDark:false)
         case .nebula:
             return ThemePalette(background: Color(hex:"101722")!, sidebar: Color(hex:"0C131D")!, surface: Color(hex:"182332")!, accent: Color(hex:"72D7D0")!, secondaryAccent: Color(hex:"E6B96A")!, text: Color(hex:"F3F6FA")!, muted: Color(hex:"A5B1C2")!, border: Color(hex:"344657")!, userBubble: Color(hex:"26384A")!, assistantBubble: Color(hex:"182332")!, buttonText: Color(hex:"071719")!, link: Color(hex:"8FE5DF")!, selection: Color(hex:"315C68")!, loader: Color(hex:"72D7D0")!, isDark:true)
         case .midnight:

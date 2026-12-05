@@ -196,6 +196,21 @@ p { margin: 0; }
 .shots .window:nth-child(1) { margin-right: 9%; }
 @media (max-width: 900px) { .feature-grid { grid-template-columns: 1fr; } .shots { position: static; } }
 
+/* ------------------------------------------------------------------ safety and themes */
+.paper { background: var(--paper); }
+.safe-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: center; margin-top: 56px; }
+.safe-list { margin: 0; padding: 0; list-style: none; }
+.safe-list li { padding: 20px 0; border-top: 2px solid var(--ink); }
+.safe-list li:last-child { border-bottom: 2px solid var(--ink); }
+.safe-list strong { display: block; font-family: var(--display); font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+.safe-list span { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 1.02rem; }
+.drive-note { margin-top: 56px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 6vw, 88px); padding-top: 36px; border-top: 2px dashed var(--orange); }
+.drive-note p { color: var(--ink-soft); font-size: 1.04rem; max-width: 36em; }
+@media (max-width: 900px) { .safe-grid, .drive-note { grid-template-columns: 1fr; } }
+.themes-wrap { margin-top: 52px; }
+.themes-wrap .window { max-width: 980px; margin-inline: auto; }
+.themes-wrap figcaption { text-align: center; margin-top: 18px; font-family: var(--display); font-weight: 600; font-size: 1rem; color: var(--ink-soft); }
+
 /* ------------------------------------------------------------------ mac or usb */
 .where { background: var(--mist-deep); }
 .where-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 48px); margin-top: 52px; }
@@ -265,6 +280,7 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
     <nav aria-label="Main">
       <a href="#private">Privacy</a>
       <a href="#features">Features</a>
+      <a href="#safe">Safety</a>
       <a href="#where">Mac or USB</a>
       <a href="#install">Install</a>
       <a class="pill" href="https://github.com/art-ship-it/satchel">GitHub</a>
@@ -324,13 +340,14 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
     <div class="ledger">
       <div>
         <h3 style="color:#FFF3E4">When Satchel does use the internet</h3>
-        <p style="margin-top:12px;color:#E7CFB5;font-size:1.02rem">Only for these four things. After setup, day-to-day use works with the Wi-Fi off.</p>
+        <p style="margin-top:12px;color:#E7CFB5;font-size:1.02rem">Only for these five things. After setup, day-to-day use works with the Wi-Fi off.</p>
       </div>
       <dl>
         <div><dt>Setup</dt><dd>Downloads the engine from GitHub and a language model from the Ollama library, once.</dd></div>
         <div><dt>Natural voice</dt><dd>Optional. Downloads the voice files, once.</dd></div>
         <div><dt>Web search</dt><dd>Off by default. If you switch it on, only your search words go to DuckDuckGo and Wikipedia.</dd></div>
         <div><dt>Pictures</dt><dd>Off by default. Talks to the Draw Things app on your own Mac. Nothing leaves it.</dd></div>
+        <div><dt>Updates</dt><dd>Only when you press Check for updates, or switch on the check at start-up. It asks GitHub for the newest version number and sends nothing about you.</dd></div>
       </dl>
     </div>
   </div>
@@ -342,14 +359,15 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
     <h2 class="measure">Packed for everyday use.</h2>
     <div class="feature-grid">
       <dl class="features">
-        <div><dt>Chat</dt><dd>Talk mode for everyday questions and Code mode with colour-highlighted code. Conversations are saved, searchable and renamable.</dd></div>
-        <div><dt>Memory</dt><dd>Tell it what to always remember. See, search, edit and delete every item. You decide what is kept.</dd></div>
-        <div><dt>Documents and pictures</dt><dd>Drop in PDF, Word, Excel and PowerPoint files, text, code and images. Pictures are read by a vision model.</dd></div>
-        <div><dt>Voice</dt><dd>Dictate with the microphone. Have answers read aloud in a natural offline voice, with speed and pitch controls.</dd></div>
+        <div><dt>Chat</dt><dd>Talk mode for everyday questions and Code mode with colour-highlighted code. Replies appear word by word as they are written. Conversations are saved, searchable and renamable.</dd></div>
+        <div><dt>Memory</dt><dd>Tell it what to always remember. It picks the memories that matter for each question, so answers stay quick and on topic. See, search, edit and delete every item.</dd></div>
+        <div><dt>Documents and pictures</dt><dd>Drop in PDF, Word, Excel and PowerPoint files, text, code and images. Huge or non-text files are handled safely. Pictures are read by a vision model.</dd></div>
+        <div><dt>Voice</dt><dd>Dictate in your own language. Have answers read aloud in a natural offline voice, with speed and pitch controls.</dd></div>
         <div><dt>Quick Ask</dt><dd>Press Control, Option and Space anywhere for a small question bar. It stays separate from your chats and is not saved.</dd></div>
         <div><dt>Actions <span class="optional">off by default</span></dt><dd>Add calendar events, draft emails, work with files, run commands and run your Shortcuts. It shows what it will do and asks first, every time.</dd></div>
         <div><dt>Web search <span class="optional">off by default</span></dt><dd>When you want fresh facts, it can search the web with no account.</dd></div>
         <div><dt>Pictures from text <span class="optional">off by default</span></dt><dd>Connect the free Draw Things app to make images from a description.</dd></div>
+        <div><dt>Light and Dark</dt><dd>Satchel Light and Satchel Dark, with a switch to follow your Mac automatically.</dd></div>
         <div><dt>Safe Eject and Danger zone</dt><dd>Save everything and eject your drive with one button. Or wipe Satchel and everything it stored, just as easily.</dd></div>
       </dl>
       <div class="shots">
@@ -363,6 +381,46 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
         </figure>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ================================================================ safety -->
+<section class="section paper" id="safe">
+  <div class="wrap">
+    <h2 class="measure">Safe enough to hand the keys to.</h2>
+    <p class="lead" style="margin-top:20px">When you switch Actions on, Satchel can add calendar events, draft emails and work with files. It is built so it cannot surprise you.</p>
+    <div class="safe-grid">
+      <figure class="window">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img src="screenshots/approval.png" alt="An approval window showing a command, a plain-words warning and the Deny button selected by default" width="1600" height="1000" loading="lazy">
+      </figure>
+      <ul class="safe-list">
+        <li><strong>It asks first, every time.</strong><span>Each action is shown in plain words. Nothing runs until you say so.</span></li>
+        <li><strong>Risky actions start on Deny.</strong><span>Commands that delete things or reach outside your Satchel folder carry a warning and cannot be set to always allow.</span></li>
+        <li><strong>Sensitive places get a warning.</strong><span>Your SSH keys, saved passwords, browser data and shell startup files all show why they matter first.</span></li>
+        <li><strong>Outside text cannot take control.</strong><span>After Satchel reads an email, web page or file, the riskiest actions are switched off for that turn.</span></li>
+        <li><strong>Secrets stay out of logs.</strong><span>Passwords and keys inside a command are hidden in the action log.</span></li>
+      </ul>
+    </div>
+    <div class="drive-note">
+      <h3>Your files are protected too.</h3>
+      <p>Saves are written atomically and a recent backup copy is kept beside each important file. If a drive is pulled out by accident, Satchel notices, stops writing and tells you, rather than quietly saving somewhere else. Safe Eject saves everything first.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ themes -->
+<section class="section" id="themes">
+  <div class="wrap">
+    <h2 class="measure">Light in the day, dark at night.</h2>
+    <p class="lead" style="margin-top:20px">Pick Satchel Light or Satchel Dark, or let it follow your Mac.</p>
+    <figure class="themes-wrap">
+      <div class="window">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img src="screenshots/themes.png" alt="The same chat shown in Satchel Light on the left and Satchel Dark on the right" width="1600" height="1000" loading="lazy">
+      </div>
+      <figcaption>Turn on Match macOS appearance in Settings and it switches by itself.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -464,6 +522,14 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
       <details>
         <summary>Does it work on Intel Macs or Windows?</summary>
         <div><p>No. It needs a Mac with Apple silicon and macOS 14 or later.</p></div>
+      </details>
+      <details>
+        <summary>Is it safe to let it run actions?</summary>
+        <div><p>Actions are off until you switch them on. Once on, Satchel shows every action first and waits for you. Risky ones start on Deny. The checks that flag dangerous commands are a safety net, not a guarantee, so read what it shows you before you press Allow.</p></div>
+      </details>
+      <details>
+        <summary>Does it work with VoiceOver?</summary>
+        <div><p>Icon-only buttons have spoken labels, so VoiceOver reads what each one does. If something is missing, tell us on GitHub.</p></div>
       </details>
       <details>
         <summary>How do I remove Satchel completely?</summary>
