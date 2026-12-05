@@ -202,11 +202,20 @@ An assistant that can touch your files and run commands has to earn trust. Satch
 
 <img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
+## Updating
+
+Open **Settings > Storage and privacy > Updates** and press **Check for updates**. If there is a newer version, Satchel shows what changed and offers **Update now**. It downloads the new version, checks it against the checksum published with the release, keeps a copy of the old app in your Satchel Data folder under *Backups*, swaps the app and opens it again. Your chats, memory and settings are not touched.
+
+- Satchel never checks by itself unless you switch on **Check for updates when Satchel opens**.
+- After an update, a **What's new** window appears once. You can open it again from the same settings page.
+- Updates need the app to sit in a folder you can write to (such as Applications in your home folder). If it cannot replace itself, it says so and you can download the release by hand or run the one-line installer again.
+- Updates are not notarised by Apple, the same as the first download. The check against the published checksum is what protects you from a damaged download.
+
 ## Privacy
 
 - Chats, memory, documents and models are stored **only** in the Satchel Data folder you chose.
 - Satchel has **no account, no tracking and no cloud AI**. The model runs on your Mac.
-- The internet is used only to download the engine and models during setup (from GitHub and the Ollama model library), to install the optional voice, and to run web search **if you switch it on**.
+- The internet is used only to download the engine and models during setup (from GitHub and the Ollama model library), to install the optional voice, to run web search **if you switch it on**, and to look for updates **if you press Check for updates or switch the automatic check on** (off by default; it contacts github.com and sends nothing about you).
 - The engine Satchel starts can be reached from **this Mac only**.
 - macOS keeps some records of its own, such as recent items, permission choices and system logs. Satchel cannot remove those, so no Mac app can honestly promise to leave *no* trace.
 
@@ -264,7 +273,7 @@ Yes. Satchel is free and open source under the MIT licence. The models it downlo
 <details>
 <summary><b>Does it need the internet?</b></summary>
 
-Only for setup and for the optional features above. Day to day it works offline.
+Only for setup, the optional features above, and update checks if you switch them on. Day to day it works offline.
 </details>
 
 <details>
