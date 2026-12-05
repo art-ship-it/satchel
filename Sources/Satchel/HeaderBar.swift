@@ -27,7 +27,7 @@ struct HeaderBar: View {
         } label: {
             Group {
                 if compact {
-                    Image(systemName: icon)
+                    Image(systemName: icon).accessibilityLabel(title)
                 } else {
                     Label(title, systemImage: icon)
                 }
@@ -79,7 +79,7 @@ struct HeaderBar: View {
                 Button { app.clearCurrentChat() } label: {
                     Group {
                         if compact {
-                            Image(systemName: "trash")
+                            Image(systemName: "trash").accessibilityLabel("Clear chat")
                         } else {
                             Label("Clear chat", systemImage: "trash")
                         }

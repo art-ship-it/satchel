@@ -44,11 +44,13 @@ enum ApprovalDecision {
 /// Shows exactly what is about to happen and waits for the user.
 @MainActor
 enum ApprovalPrompt {
-    static func ask(title: String, detail: String, offerChatAllowance: Bool) -> ApprovalDecision {
+    static func ask(title: String, detail: String, offerChatAllowance: Bool, warnings: [String] = []) -> ApprovalDecision {
         let alert = NSAlert()
-        alert.alertStyle = .warning
+        alert.alertStyle = warnings.isEmpty ? .warning : .critical
         alert.messageText = title
-        alert.informativeText = "Read this carefully. Nothing happens unless you allow it."
+        alert.informativeText = warnings.isEmpty
+            ? "Read this carefully. Nothing happens unless you allow it."
+            : "Check this carefully. It could change or remove things:\n" + warnings.map { "\u{2022} " + $0 }.joined(separator: "\n")
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 470, height: 150))
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
@@ -60,6 +62,13 @@ enum ApprovalPrompt {
         textView.string = String(detail.prefix(6000))
         scroll.documentView = textView
         alert.accessoryView = scroll
+        if !warnings.isEmpty {
+            // The safe choice comes first, so pressing Return denies.
+            alert.addButton(withTitle: "Deny")
+            alert.addButton(withTitle: "Allow")
+            NSApp.activate(ignoringOtherApps: true)
+            return alert.runModal() == .alertSecondButtonReturn ? .allowOnce : .deny
+        }
         alert.addButton(withTitle: "Allow")
         alert.addButton(withTitle: "Deny")
         if offerChatAllowance { alert.addButton(withTitle: "Allow for this chat") }
@@ -231,11 +240,27 @@ enum ActionTools {
         if (name == "run_command" || name == "applescript" || name == "type_text"), combined.range(of: adminPattern, options: .regularExpression) != nil {
             return "This app never uses sudo or administrator rights."
         }
-        if name == "run_command" {
-            let dangerous = ["rm -rf /", "rm -rf ~", "rm -rf $home", "mkfs", "diskutil erase", "diskutil partition", "dd if=", ":(){"]
-            if dangerous.contains(where: { combined.contains($0) }) { return "That command could destroy data and is blocked." }
+        if name == "run_command", ActionSafety.isCatastrophic(combined) {
+            return "That command could wipe a disk or a whole folder of your files, so it is blocked. If you truly mean it, run it yourself in Terminal."
         }
         return nil
+    }
+
+    /// Plain-language warnings shown in the approval window. A non-empty list also makes reads and file writes ask first.
+    static func riskWarnings(_ name: String, _ args: [String: Any]) -> [String] {
+        switch name {
+        case "run_command": return ActionSafety.warnings(forCommand: text(args["command"]))
+        case "applescript": return ActionSafety.warnings(forScript: text(args["script"]))
+        case "read_file", "list_folder":
+            if let reason = ActionSafety.sensitivePathReason(text(args["path"]), forWriting: false) { return [reason] }
+            return []
+        case "write_file":
+            var found: [String] = []
+            if let reason = ActionSafety.sensitivePathReason(text(args["path"]), forWriting: true) { found.append(reason) }
+            if ["true", "1", "yes"].contains(text(args["overwrite"]).lowercased()) { found.append("Replaces a file that already exists.") }
+            return found
+        default: return []
+        }
     }
 
     // MARK: doing it

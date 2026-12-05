@@ -53,7 +53,7 @@ struct MessageBubble: View {
 
                     Button { app.requestDeleteMessages([message.id]) } label: {
                         Image(systemName: "trash").font(.system(size: 10)).foregroundStyle(Brand.muted)
-                    }.buttonStyle(.plain).help("Delete this message")
+                    }.buttonStyle(.plain).help("Delete this message").accessibilityLabel("Delete this message")
 
                     if !isUser {
 
@@ -61,7 +61,7 @@ struct MessageBubble: View {
                             app.speak(message.content)
                         } label: {
                             Image(systemName: "speaker.wave.2.fill").font(.system(size: 10)).foregroundStyle(Brand.green)
-                        }.buttonStyle(.plain).help("Speak this reply")
+                        }.buttonStyle(.plain).help("Speak this reply").accessibilityLabel("Speak this reply")
 
                         Button {
 
@@ -73,7 +73,7 @@ struct MessageBubble: View {
 
                             Image(systemName: "doc.on.doc").font(.system(size: 10)).foregroundStyle(Brand.muted)
 
-                        }.buttonStyle(.plain).help("Copy answer")
+                        }.buttonStyle(.plain).help("Copy answer").accessibilityLabel("Copy answer")
 
                     }
 

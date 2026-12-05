@@ -14,6 +14,42 @@ import ApplicationServices
 import CryptoKit
 import UniformTypeIdentifiers
 
+struct ActionHistoryView: View {
+    @EnvironmentObject var app: AppModel
+    @State private var open = false
+    @State private var entries: [ActionLog.Entry] = []
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $open) {
+            if entries.isEmpty {
+                Text("Nothing has been logged yet. Actions you allow will appear here.")
+                    .font(.system(size: 11)).foregroundStyle(Brand.muted)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(entries) { entry in
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 8) {
+                                Text(entry.action).font(.system(size: 11, weight: .semibold)).foregroundStyle(Brand.text)
+                                if let when = entry.when {
+                                    Text(when.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 10)).foregroundStyle(Brand.muted)
+                                }
+                            }
+                            Text(entry.details).font(.system(size: 10)).foregroundStyle(Brand.muted).lineLimit(2)
+                            if !entry.result.isEmpty {
+                                Text(entry.result).font(.system(size: 10)).foregroundStyle(Brand.muted).lineLimit(2)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+        } label: {
+            Text("Recent actions").font(.system(size: 12, weight: .semibold))
+        }
+        .onChange(of: open) { _, isOpen in if isOpen { entries = app.recentActions() } }
+    }
+}
+
 struct SettingsScreen: View {
     @EnvironmentObject var app: AppModel
     @State private var customModel = ""
@@ -96,6 +132,12 @@ struct SettingsScreen: View {
                     Text(tab.blurb).font(.system(size:12)).foregroundStyle(Brand.muted)
                 }
                 section("THEMES", subtitle:"Choose a coordinated palette. Text, surfaces, controls and accents are designed to work together.") {
+                    Toggle(isOn:Binding(get:{ app.matchSystemAppearance }, set:{ app.matchSystemAppearance=$0; app.saveSettings() })) {
+                        VStack(alignment:.leading,spacing:2) {
+                            Text("Match macOS appearance").font(.system(size:12,weight:.semibold)).foregroundStyle(Brand.text)
+                            Text("Uses Satchel Light when your Mac is in light mode and Satchel Dark when it is in dark mode.").font(.system(size:11)).foregroundStyle(Brand.muted)
+                        }
+                    }.toggleStyle(.switch)
                     LazyVGrid(columns:columns,spacing:12) { ForEach(ThemePreset.allCases) { preset in themeCard(preset) } }
                 }
                 section("CUSTOM COLOURS", subtitle:"Override individual interface colours. Changes are applied immediately and saved automatically.") {
@@ -126,7 +168,7 @@ struct SettingsScreen: View {
                         Button("Upload icon…") { app.chooseApplicationIcon() }.buttonStyle(.borderedProminent).tint(Brand.accent).foregroundStyle(Brand.buttonText)
                     }
                 }
-                section("VOICE · KOKORO NEURAL SPEECH",subtitle:"Generate natural British English speech locally on the SanDisk. Apple speech remains available as a fallback.") {
+                section("VOICE · KOKORO NEURAL SPEECH",subtitle:"Generate natural speech locally, on this Mac. Apple speech remains available as a fallback.") {
                     Toggle("Enable spoken responses",isOn:$app.voiceEnabled).tint(Brand.accent)
                         .onChange(of:app.voiceEnabled) { _, _ in app.saveSettings() }
                     Toggle("Automatically speak Talk mode replies",isOn:$app.autoSpeakResponses).tint(Brand.accent)
@@ -292,6 +334,7 @@ struct SettingsScreen: View {
                         }.buttonStyle(.bordered)
                         Button("Show action log") { app.revealActionLog() }.buttonStyle(.bordered)
                     }
+                    ActionHistoryView()
                 }
                 section("LOCAL AI ENGINE",subtitle:"The models run locally through Ollama. No administrator access is used.") {
                     Text("Private engine on 127.0.0.1:11435. Satchel starts it from your Satchel folder and stops it when you quit. The engine itself never connects to any other server.").font(.system(size:10)).foregroundStyle(Brand.muted)
@@ -360,7 +403,7 @@ struct SettingsScreen: View {
     @ViewBuilder private func themeCard(_ preset:ThemePreset)->some View {
         let p=preset.palette; let selected=app.selectedTheme==preset.rawValue
         Button {
-            withAnimation(.easeInOut(duration:0.2)) { app.selectedTheme=preset.rawValue; app.customColours.removeAll(); app.applyTheme(); app.saveSettings() }
+            withAnimation(.easeInOut(duration:0.2)) { app.matchSystemAppearance=false; app.selectedTheme=preset.rawValue; app.customColours.removeAll(); app.applyTheme(); app.saveSettings() }
         } label: {
             VStack(alignment:.leading,spacing:10) {
                 HStack(spacing:4) {
@@ -368,7 +411,7 @@ struct SettingsScreen: View {
                 }
                 HStack {
                     VStack(alignment:.leading,spacing:3) {
-                        Text(preset.rawValue).font(.system(size:13,weight:.semibold)).foregroundStyle(p.text)
+                        Text(preset.title).font(.system(size:13,weight:.semibold)).foregroundStyle(p.text)
                         Text(preset.subtitle).font(.system(size:10)).foregroundStyle(p.muted).lineLimit(2)
                     }
                     Spacer()
