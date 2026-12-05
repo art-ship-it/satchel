@@ -19,10 +19,18 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: bash scripts/build_app.sh --package
+      - name: Take the release notes from the changelog
+        run: |
+          awk -v v="${{ steps.ver.outputs.version }}" '
+            /^## / { if (on) exit; t=$0; gsub(/^## +\[?v?/,"",t); split(t,a,/[] ]/); on=(a[1]==v); next }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "See the changelog for what changed." > release-notes.md; fi
+          cat release-notes.md
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             build/Satchel-arm64.zip
             build/Satchel-arm64.zip.sha256

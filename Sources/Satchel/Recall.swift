@@ -141,3 +141,20 @@ enum MemoryRanking {
 }
 
 // MARK: - Action history (read-only view of Logs/actions.log)
+
+enum DictationText {
+    private static func words(_ text: String) -> [String] {
+        text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }).map(String.init)
+    }
+
+    /// True when the recogniser has started a fresh phrase instead of extending the last one. After a pause it drops
+    /// its earlier words, so the new text is much shorter and begins differently. A longer text, or one that begins
+    /// the same way, is just the same phrase growing or being corrected, so it is never treated as new.
+    static func startedNewPhrase(previous: String?, current: String) -> Bool {
+        guard let previous = previous else { return false }
+        let old = words(previous), new = words(current)
+        guard old.count >= 3, !new.isEmpty else { return false }
+        guard new.count + 1 < old.count else { return false }
+        return new.first != old.first
+    }
+}

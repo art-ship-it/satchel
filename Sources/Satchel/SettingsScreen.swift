@@ -50,6 +50,8 @@ struct ActionHistoryView: View {
     }
 }
 
+// MARK: - Dictation text rules
+
 struct SettingsScreen: View {
     @EnvironmentObject var app: AppModel
     @State private var customModel = ""

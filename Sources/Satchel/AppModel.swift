@@ -168,6 +168,14 @@ final class AppModel: ObservableObject {
     /// The folder holding every Satchel file. It stays unset until setup has chosen where it goes.
     private(set) var root: URL = WorkspaceLocation.placeholder
 
+    // MARK: updates
+    /// Off until the person switches it on. Nothing contacts the internet for updates otherwise.
+    @Published var checkForUpdates = false
+    @Published var lastSeenVersion = ""
+    /// True when a settings file was found at launch, which tells an update from a first install.
+    var settingsWereLoaded = false
+    var appBackupFolder: URL { root.appendingPathComponent("Backups/App") }
+
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
     /// so it can never attach to some other Ollama whose models live on the Mac's disk.
@@ -709,6 +717,13 @@ final class AppModel: ObservableObject {
     func revealWorkspace() {
         guard workspaceChosen else { return }
         NSWorkspace.shared.activateFileViewerSelecting([root])
+    }
+
+
+    /// Remembers which version's notes have been shown. Never writes before the saved settings were loaded.
+    func markVersionSeen() {
+        lastSeenVersion = AppVersion.current
+        if storageLoaded && usbAvailable && !driveSwapped { saveSettings() }
     }
 
     // MARK: storage connection and safe loading
@@ -3299,13 +3314,8 @@ final class AppModel: ObservableObject {
     /// True when the recogniser has begun a new phrase instead of extending the last one.
     /// Inside one phrase the audio timestamps only move forwards; after a pause they start again near zero.
     private func dictationStartedNewPhrase(_ heard: SFTranscription) -> Bool {
-        guard let previous = dictationPrevious,
-              let oldLast = previous.segments.last,
-              let newLast = heard.segments.last else { return false }
-        let pause = Date().timeIntervalSince(dictationLastUpdate)
-        if newLast.timestamp + 0.3 < oldLast.timestamp { return true }
-        if pause >= 1.2 && newLast.timestamp <= oldLast.timestamp + 0.05 { return true }
-        return false
+        // Based on the words, not on audio timestamps: partial results often carry no timestamps at all.
+        DictationText.startedNewPhrase(previous: dictationPrevious?.formattedString, current: heard.formattedString)
     }
 
     private static func joinSpoken(_ first: String, _ second: String) -> String {

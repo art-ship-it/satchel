@@ -98,3 +98,31 @@ final class MemoryRankingTests: XCTestCase {
         XCTAssertLessThanOrEqual(chosen.reduce(0) { $0 + ContextBudget.estimateTokens(items[$1].text) }, 700)
     }
 }
+
+final class DictationTextTests: XCTestCase {
+    func testAGrowingPhraseIsNeverANewPhrase() {
+        var previous: String? = nil
+        for text in ["Hello", "Hello this", "Hello this is", "Hello this is a normal", "Hello this is a normal sentence"] {
+            XCTAssertFalse(DictationText.startedNewPhrase(previous: previous, current: text), text)
+            previous = text
+        }
+    }
+
+    func testACorrectedStartIsNotANewPhrase() {
+        XCTAssertFalse(DictationText.startedNewPhrase(previous: "hello this is a test", current: "Hello this is a test of it"))
+        XCTAssertFalse(DictationText.startedNewPhrase(previous: "Hi", current: "Hello there"))
+    }
+
+    func testAShortDifferentTextAfterALongOneIsANewPhrase() {
+        XCTAssertTrue(DictationText.startedNewPhrase(previous: "this is a normal sentence I am saying", current: "New"))
+        XCTAssertTrue(DictationText.startedNewPhrase(previous: "this is a normal sentence I am saying", current: "New word"))
+    }
+
+    func testTheFirstResultIsNotANewPhrase() {
+        XCTAssertFalse(DictationText.startedNewPhrase(previous: nil, current: "Hello"))
+    }
+
+    func testPunctuationAndCaseAreIgnored() {
+        XCTAssertFalse(DictationText.startedNewPhrase(previous: "Hello, this is a test", current: "hello"))
+    }
+}

@@ -28,6 +28,15 @@
 - Passwords, tokens and keys are hidden in the action log
 - Labels for VoiceOver on buttons that only show an icon
 - More automated tests (actions, context limits, memory)
+- Updates: "Check for updates" in Settings, an optional check when Satchel opens (off by default), and one-click update that checks the download, keeps a copy of the old app in your Satchel folder and restarts
+- "What's new" appears once after Satchel has been updated
+- Settings > Action history: browse, search and copy what Satchel did
+- When a new memory looks like an existing one, you choose whether to replace the old one or keep both
+- Fixed dictation repeating text as you spoke (each sentence was added again and again)
+- Downloads of models resume and retry when the connection drops
+- The model is warmed up in the background so the first reply is quicker
+- Large and binary files are handled safely instead of being read as text
+- Dictation and Quick Ask follow the language and region of your Mac
 
 ## 1.0.0
 
