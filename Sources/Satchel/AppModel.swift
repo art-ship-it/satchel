@@ -26,6 +26,8 @@ enum Page: String, CaseIterable {
 
 }
 
+@MainActor
+
 final class AppModel: ObservableObject {
 
     @Published var page: Page = .chat

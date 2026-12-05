@@ -139,5 +139,3 @@ enum MemoryRanking {
         return chosen
     }
 }
-
-@MainActor
