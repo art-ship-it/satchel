@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compiler version
         run: swiftc --version
+      - name: Install dmgbuild (gives the disk image its background and icon layout)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmgvenv"
+          "$RUNNER_TEMP/dmgvenv/bin/pip" install --quiet dmgbuild
+          echo "$RUNNER_TEMP/dmgvenv/bin" >> "$GITHUB_PATH"
       - name: Reuse the picture helper build when it has not changed
         id: helpercache
         uses: actions/cache@v4

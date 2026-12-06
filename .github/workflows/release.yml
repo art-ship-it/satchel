@@ -14,6 +14,11 @@ jobs:
       - name: Work out the version
         id: ver
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Install dmgbuild (gives the disk image its background and icon layout)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmgvenv"
+          "$RUNNER_TEMP/dmgvenv/bin/pip" install --quiet dmgbuild
+          echo "$RUNNER_TEMP/dmgvenv/bin" >> "$GITHUB_PATH"
       - name: Reuse the picture helper build when it has not changed
         id: helpercache
         uses: actions/cache@v4

@@ -54,7 +54,7 @@ final class GlobalQuickAccess {
             window.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
             window.isReleasedWhenClosed = false
             window.backgroundColor = NSColor.windowBackgroundColor
-            window.contentView = NSHostingView(rootView:QuickAskView(app:appModel, close:{ [weak self] in self?.panel?.orderOut(nil) }))
+            window.contentView = NSHostingView(rootView:QuickAskView(app:appModel, close:{ [weak self] in self?.panel?.orderOut(nil) }).tint(Brand.accent))
             panel = window
         }
         if let screen = NSScreen.main, let panel {

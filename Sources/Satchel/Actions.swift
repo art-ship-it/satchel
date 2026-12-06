@@ -14,6 +14,34 @@ import ApplicationServices
 import CryptoKit
 import UniformTypeIdentifiers
 
+enum SummaryIntent {
+    /// "/summarize https://example.com/article", "/summary solar panels", or "summarise https://..." (a link is needed for the plain wording).
+    /// Returns the page or topic to summarise.
+    static func target(in text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let slash = capture(#"(?is)^/(?:summari[sz]e|summary|tldr)\s+(.{2,})$"#, in: trimmed) { return slash }
+        if !WebSearch.urls(in: trimmed).isEmpty,
+           capture(#"(?is)^(?:(?:please|can you|could you)\s+)*(?:summari[sz]e|tl;?dr)\b(.*)$"#, in: trimmed) != nil {
+            return trimmed
+        }
+        return nil
+    }
+
+    /// Put in front of the page text so the answer is a short, sourced summary.
+    static let instruction = "TASK\nThe user asked for a summary. Start with one sentence saying what the subject is. Then give 4 to 7 short bullet points with the key facts, numbers and conclusions. Cite sources like [1]. Use only the pages below and do not add background from memory. If a page could not be read, say so instead of guessing. Keep it brief.\n\n"
+
+    private static func capture(_ pattern: String, in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(text.startIndex..., in: text)
+        guard let match = regex.firstMatch(in: text, options: [], range: range), match.numberOfRanges > 1,
+              let found = Range(match.range(at: 1), in: text) else { return nil }
+        let result = String(text[found]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return result.isEmpty && match.range(at: 1).length > 0 ? nil : result
+    }
+}
+
+// MARK: asking the AI to draw
+
 enum ImageIntent {
     /// "/image a red fox" or "draw me a picture of a red fox". Returns what to draw, or nil for an ordinary message.
     static func prompt(in text: String) -> String? {

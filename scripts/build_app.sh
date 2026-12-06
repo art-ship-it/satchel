@@ -33,6 +33,7 @@ swiftc -O -swift-version 5 -parse-as-library \
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" "$ROOT/Resources/Info.plist" > "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 # the changelog travels inside the app so "What's new" works offline
+[ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
 [ -f "$ROOT/CHANGELOG.md" ] && cp "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/CHANGELOG.md"
 
 # The picture helper is built separately with xcodebuild (see ImageHelper/) and packed into Contents/Helpers.
@@ -47,6 +48,7 @@ if [ -n "${HELPER_DIR:-}" ] && [ -x "$HELPER_DIR/satchel-draw" ]; then
   METALLIB="$(find "$HELPER_DIR" -name default.metallib | head -n 1)"
   [ -n "$METALLIB" ] && cp "$METALLIB" "$APP/Contents/Helpers/mlx.metallib"
   codesign --force --sign - "$APP/Contents/Helpers/satchel-draw"
+  [ -f "$HELPER_DIR/THIRD_PARTY_LICENSES.txt" ] && cp "$HELPER_DIR/THIRD_PARTY_LICENSES.txt" "$APP/Contents/Resources/THIRD_PARTY_LICENSES.txt"
 fi
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
@@ -62,11 +64,24 @@ if [ "$PACKAGE" = "1" ]; then
   ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
   (cd "$OUT" && shasum -a 256 "Satchel-arm64.zip" > "Satchel-arm64.zip.sha256")
   echo "Packing disk image ..."
-  STAGE="$(mktemp -d)"
-  cp -R "$APP" "$STAGE/"
-  ln -s /Applications "$STAGE/Applications"
-  hdiutil create -volname "Satchel" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
-  rm -rf "$STAGE"
+  BACKGROUND="$ROOT/Resources/dmg/background.png"
+  if [ -f "$ROOT/Resources/dmg/background@2x.png" ] && command -v tiffutil >/dev/null 2>&1; then
+    # one picture that is sharp on both normal and Retina screens
+    tiffutil -cathidpicheck "$ROOT/Resources/dmg/background.png" "$ROOT/Resources/dmg/background@2x.png" -out "$OUT/dmg-background.tiff" >/dev/null 2>&1 \
+      && BACKGROUND="$OUT/dmg-background.tiff"
+  fi
+  if command -v dmgbuild >/dev/null 2>&1 && [ -f "$ROOT/Resources/dmg/settings.py" ] \
+     && dmgbuild -s "$ROOT/Resources/dmg/settings.py" -D app="$APP" -D background="$BACKGROUND" "Satchel" "$DMG" >/dev/null; then
+    echo "Disk image made with a background and icon layout"
+  else
+    echo "dmgbuild is not available, making a plain disk image"
+    rm -f "$DMG"
+    STAGE="$(mktemp -d)"
+    cp -R "$APP" "$STAGE/"
+    ln -s /Applications "$STAGE/Applications"
+    hdiutil create -volname "Satchel" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+    rm -rf "$STAGE"
+  fi
   ls -lh "$ZIP" "$DMG"
 fi
 

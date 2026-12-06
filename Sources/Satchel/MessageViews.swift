@@ -217,7 +217,14 @@ struct MarkdownContent: View {
 
     private func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        var result = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        // links use the app's own colour, not the system blue
+        let linkRanges = result.runs.compactMap { $0.link != nil ? $0.range : nil }
+        for range in linkRanges {
+            result[range].foregroundColor = Brand.accent
+            result[range].underlineStyle = .single
+        }
+        return result
     }
 
     var body: some View {

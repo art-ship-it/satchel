@@ -91,6 +91,7 @@ struct Sidebar: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                             .background(app.page == item ? Brand.green.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
 
                     }.buttonStyle(.plain)
 
@@ -155,6 +156,7 @@ struct Sidebar: View {
                                     }
                                     .padding(9)
                                     .background(selectedIDs.contains(item.id) ? Brand.green.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                                    .contentShape(RoundedRectangle(cornerRadius: 7))
                                 }
                                 .buttonStyle(.plain)
                             } else {
@@ -179,6 +181,7 @@ struct Sidebar: View {
                                             .foregroundStyle(app.selectedID == item.id ? Brand.accent : Brand.text)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                             .padding(9)
+                                            .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                     .contextMenu {

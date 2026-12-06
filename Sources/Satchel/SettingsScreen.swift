@@ -114,6 +114,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(tab == item ? Brand.accent : Brand.text)
                     .padding(.horizontal,12).padding(.vertical,9)
                     .background(tab == item ? Brand.accent.opacity(0.14) : Color.clear,in:RoundedRectangle(cornerRadius:10))
+                    .contentShape(RoundedRectangle(cornerRadius:10))
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }

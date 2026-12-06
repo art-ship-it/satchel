@@ -28,6 +28,8 @@ struct RootView: View {
             }
         }
         .modifier(UpdateHost())
+        // every control, link and sheet uses the Satchel colour instead of the system blue
+        .tint(Brand.accent)
     }
 }
 

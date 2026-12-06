@@ -16,3 +16,24 @@ xcodebuild -scheme "$SCHEME" -configuration Release \
   build 2>&1 | tee "$ROOT/build/xcodebuild.log" | tail -n 40
 test -x "$ROOT/build/helper/Build/Products/Release/satchel-draw"
 echo "Helper built: $ROOT/build/helper/Build/Products/Release/satchel-draw"
+
+# Collect the licence texts of everything compiled into the helper, so they can travel inside the app.
+OUTDIR="$ROOT/build/helper/Build/Products/Release"
+LICENCES="$OUTDIR/THIRD_PARTY_LICENSES.txt"
+{
+  echo "Satchel's picture helper contains the open-source software below. Each licence text is reproduced as published."
+  echo
+  seen=""
+  while IFS= read -r file; do
+    sum="$(shasum -a 256 "$file" | cut -d' ' -f1)"
+    case "$seen" in *"$sum"*) continue ;; esac
+    seen="$seen $sum"
+    echo "=============================================================================="
+    echo "${file#"$ROOT/build/helper/SourcePackages/checkouts/"}"
+    echo "=============================================================================="
+    cat "$file"
+    echo
+  done < <(find "$ROOT/build/helper/SourcePackages/checkouts" -maxdepth 6 -type f \( -iname 'LICENSE' -o -iname 'LICENSE.md' -o -iname 'LICENSE.txt' -o -iname 'LICENCE' -o -iname 'COPYING' -o -iname 'NOTICE' -o -iname 'NOTICE.txt' \) \
+             -not -path '*/Tests/*' -not -path '*/examples/*' -not -path '*/docs/*' | sort)
+} > "$LICENCES"
+echo "Collected $(grep -c '^=====' "$LICENCES") licence lines into $LICENCES"

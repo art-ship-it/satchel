@@ -2299,7 +2299,10 @@ final class AppModel: ObservableObject {
     }
 
     private func researchWeb(for text: String, model: String) async -> WebContext? {
-        guard webMode != "Off" else { return nil }
+        // An explicit "/summarize ..." is a request to look something up, so it works even when web search is off.
+        let summaryTarget = SummaryIntent.target(in: text)
+        guard webMode != "Off" || summaryTarget != nil else { return nil }
+        let taskPrefix = summaryTarget == nil ? "" : SummaryIntent.instruction
         let formatter = DateFormatter()
         formatter.locale = Locale.current
         formatter.dateStyle = .long
@@ -2310,20 +2313,21 @@ final class AppModel: ObservableObject {
             thinkingLabel = "Reading the page you linked…"
             let pages = await WebSearch.pages(from: urls)
             if pages.isEmpty {
-                return WebContext(block: "WEB RESULTS\nThe page the user linked could not be opened. Say so plainly. Do not guess what it contains.", sources: [])
+                return WebContext(block: taskPrefix + "WEB RESULTS\nThe page the user linked could not be opened. Say so plainly. Do not guess what it contains.", sources: [])
             }
             let block = WebSearch.promptBlock(query: urls[0].absoluteString, sources: pages, provider: "the linked page", dateText: dateText, note: "")
-            return WebContext(block: block, sources: pages)
+            return WebContext(block: taskPrefix + block, sources: pages)
         }
 
-        let forced = webMode == "On" || WebSearch.asksForWeb(text)
-        thinkingLabel = "Deciding whether to search the web…"
-        guard let query = await planSearch(for: text, model: model, forced: forced) else { return nil }
+        let forced = webMode == "On" || WebSearch.asksForWeb(text) || summaryTarget != nil
+        let searchText = summaryTarget ?? text
+        thinkingLabel = summaryTarget == nil ? "Deciding whether to search the web…" : "Finding pages to summarise…"
+        guard let query = await planSearch(for: searchText, model: model, forced: forced) else { return nil }
         thinkingLabel = "Searching the web for “\(query)”…"
         status = "Searching the web…"
         var gathered = await WebSearch.gather(query: query)
-        var kept = WebSearch.relevant(gathered.sources, to: query + " " + text)
-        let plain = WebSearch.cleanedQuery(text)
+        var kept = WebSearch.relevant(gathered.sources, to: query + " " + searchText)
+        let plain = WebSearch.cleanedQuery(searchText)
         if kept.isEmpty && !plain.isEmpty && plain.lowercased() != query.lowercased() {
             thinkingLabel = "Trying another search…"
             let second = await WebSearch.gather(query: plain)
@@ -2332,7 +2336,7 @@ final class AppModel: ObservableObject {
         }
         let note = gathered.sources.isEmpty ? "" : "the pages found did not match the question"
         let block = WebSearch.promptBlock(query: query, sources: kept, provider: gathered.provider, dateText: dateText, note: note)
-        return WebContext(block: block, sources: kept)
+        return WebContext(block: taskPrefix + block, sources: kept)
     }
 
     private func sourcesFooter(for answer: String, sources: [WebSource]) -> String {
