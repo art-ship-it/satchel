@@ -34,6 +34,20 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" "$ROOT/Resource
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 # the changelog travels inside the app so "What's new" works offline
 [ -f "$ROOT/CHANGELOG.md" ] && cp "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/CHANGELOG.md"
+
+# The picture helper is built separately with xcodebuild (see ImageHelper/) and packed into Contents/Helpers.
+# Without HELPER_DIR the app still builds; it just cannot draw with the built-in picture maker.
+if [ -n "${HELPER_DIR:-}" ] && [ -x "$HELPER_DIR/satchel-draw" ]; then
+  echo "Adding the picture helper from $HELPER_DIR ..."
+  mkdir -p "$APP/Contents/Helpers"
+  cp "$HELPER_DIR/satchel-draw" "$APP/Contents/Helpers/satchel-draw"
+  for bundle in "$HELPER_DIR"/*.bundle; do
+    [ -d "$bundle" ] && cp -R "$bundle" "$APP/Contents/Helpers/"
+  done
+  METALLIB="$(find "$HELPER_DIR" -name default.metallib | head -n 1)"
+  [ -n "$METALLIB" ] && cp "$METALLIB" "$APP/Contents/Helpers/mlx.metallib"
+  codesign --force --sign - "$APP/Contents/Helpers/satchel-draw"
+fi
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "Signing (ad hoc) ..."

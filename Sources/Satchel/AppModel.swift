@@ -176,6 +176,13 @@ final class AppModel: ObservableObject {
     var settingsWereLoaded = false
     var appBackupFolder: URL { root.appendingPathComponent("Backups/App") }
 
+    // MARK: built-in picture maker
+    @Published var bonsai = BonsaiStatus()
+    private var bonsaiDownloader: BonsaiDownloader?
+    private var bonsaiSession: ImageHelperSession?
+    private var bonsaiIdleTask: Task<Void, Never>?
+    var bonsaiFolder: URL { BonsaiModel.folder(in: root) }
+
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
     /// so it can never attach to some other Ollama whose models live on the Mac's disk.
@@ -726,6 +733,159 @@ final class AppModel: ObservableObject {
         if storageLoaded && usbAvailable && !driveSwapped { saveSettings() }
     }
 
+
+    // MARK: built-in picture maker (Bonsai)
+
+    func refreshBonsaiStatus() {
+        guard workspaceChosen, usbAvailable else { return }
+        if bonsai.phase == .downloading { return }
+        bonsai.phase = BonsaiModel.isComplete(folder: bonsaiFolder) ? .ready : .notDownloaded
+    }
+
+    func startBonsaiDownload() {
+        guard workspaceChosen, usbAvailable, !driveSwapped else {
+            bonsai = BonsaiStatus(phase: .failed("Satchel's data folder is not available right now, so the model cannot be downloaded."), fraction: 0, detail: "")
+            return
+        }
+        if bonsai.phase == .downloading { return }
+        let downloader = BonsaiDownloader()
+        bonsaiDownloader = downloader
+        bonsai = BonsaiStatus(phase: .downloading, fraction: 0, detail: "Getting the file list…")
+        let folder = bonsaiFolder
+        let gate = ProgressGate()
+        Task {
+            do {
+                try await downloader.run(into: folder) { [weak self] done, total, _ in
+                    guard gate.shouldFire() else { return }
+                    Task { @MainActor in
+                        guard let self = self, self.bonsai.phase == .downloading else { return }
+                        self.bonsai.fraction = total > 0 ? min(1, Double(done) / Double(total)) : 0
+                        self.bonsai.detail = "\(ByteCountFormatter.string(fromByteCount: done, countStyle: .file)) of \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))"
+                    }
+                }
+                bonsai = BonsaiStatus(phase: .ready, fraction: 1, detail: "")
+                status = "Picture model downloaded"
+            } catch is CancellationError {
+                bonsai = BonsaiStatus(phase: .notDownloaded, fraction: 0, detail: "")
+                status = "Picture model download paused"
+            } catch {
+                bonsai = BonsaiStatus(phase: .failed("The download stopped: \(error.localizedDescription) Press Try again to carry on from where it stopped."), fraction: 0, detail: "")
+            }
+            bonsaiDownloader = nil
+        }
+    }
+
+    func cancelBonsaiDownload() { bonsaiDownloader?.cancel() }
+
+    func deleteBonsaiModel() {
+        stopBonsaiSession()
+        guard usbAvailable, !driveSwapped else { return }
+        try? FileManager.default.removeItem(at: bonsaiFolder)
+        bonsai = BonsaiStatus(phase: .notDownloaded, fraction: 0, detail: "")
+    }
+
+    private func stopBonsaiSession() {
+        bonsaiIdleTask?.cancel()
+        bonsaiIdleTask = nil
+        bonsaiSession?.stop()
+        bonsaiSession = nil
+    }
+
+    /// Draws with the built-in Bonsai model through the helper program that is part of the app.
+    private func generateWithBonsai(prompt: String, conversationID: UUID?) async {
+        guard let helper = ImageHelperLocator.helperURL else {
+            appendAssistantMessage("This copy of Satchel does not include the picture helper, so it cannot draw pictures. Download the app from the releases page, or choose another picture maker in Settings.", to: conversationID)
+            status = "Picture helper missing"
+            return
+        }
+        guard BonsaiModel.isComplete(folder: bonsaiFolder) else {
+            appendAssistantMessage("The picture model has not been downloaded yet. Open Settings, then AI models, choose Picture maker and press Download the picture model. It is a one-time download of about \(ByteCountFormatter.string(fromByteCount: BonsaiModel.approximateBytes, countStyle: .file)).", to: conversationID)
+            status = "Picture model not downloaded"
+            return
+        }
+        let folder = root.appendingPathComponent("Generated")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let mode = ImageMemoryMode.current
+        status = "Drawing with Bonsai…"
+        thinkingLabel = "Freeing memory for the drawing"
+        await unloadChatModels()
+
+        bonsaiIdleTask?.cancel()
+        let session: ImageHelperSession
+        if let kept = bonsaiSession, kept.isRunning, kept.mode == mode {
+            session = kept
+        } else {
+            stopBonsaiSession()
+            do {
+                session = try ImageHelperSession(executable: helper, modelFolder: bonsaiFolder, mode: mode,
+                                                 cacheFolder: root.appendingPathComponent("Models/.image-cache"))
+            } catch {
+                appendAssistantMessage("The picture helper could not be started: \(error.localizedDescription)", to: conversationID)
+                status = "Picture failed"
+                return
+            }
+            bonsaiSession = session
+        }
+        thinkingLabel = "Loading the picture model. The first picture takes longest"
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let target = uniqueDestination(for: folder.appendingPathComponent("picture-\(formatter.string(from: Date())).png"))
+        let side = mode.largestSide
+        let outcome: ImageHelperEvent = await withTaskCancellationHandler {
+            await session.render(prompt: prompt, width: side, height: side, steps: 4, seed: nil, outputPath: target.path) { [weak self] event in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    switch event {
+                    case .loading(let text): if !text.isEmpty { self.thinkingLabel = text }
+                    case .step(let step, let total): self.thinkingLabel = "Drawing the picture: step \(step) of \(total)"
+                    default: break
+                    }
+                }
+            }
+        } onCancel: {
+            session.stop()
+        }
+        if mode == .low || !session.isRunning { stopBonsaiSession() } else { scheduleBonsaiIdleStop() }
+
+        if Task.isCancelled {
+            try? FileManager.default.removeItem(at: target)
+            appendAssistantMessage("Stopped.", to: conversationID)
+            status = "Stopped"
+            return
+        }
+        switch outcome {
+        case .done:
+            guard FileManager.default.fileExists(atPath: target.path), NSImage(contentsOf: target) != nil else {
+                appendAssistantMessage("The picture helper finished but no picture was saved.", to: conversationID)
+                status = "Picture failed"
+                return
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            let attachment = MessageAttachment(name: target.lastPathComponent, kind: "generated", detail: "Drawn on this Mac with Bonsai", path: "Generated/" + target.lastPathComponent)
+            appendAssistantMessage("Here is your picture.\n\n*Prompt: \(prompt)*", to: conversationID, attachments: [attachment])
+            status = "Ready · Picture drawn locally with Bonsai"
+            notifyResponseFinished("Your picture is ready.")
+        case .failed(let text):
+            try? FileManager.default.removeItem(at: target)
+            appendAssistantMessage("The picture could not be made: \(text)", to: conversationID)
+            status = "Picture failed"
+        default:
+            appendAssistantMessage("The picture helper did not answer.", to: conversationID)
+            status = "Picture failed"
+        }
+    }
+
+    /// In "high" memory mode the model stays loaded for a while so the next picture is quick.
+    private func scheduleBonsaiIdleStop() {
+        bonsaiIdleTask?.cancel()
+        bonsaiIdleTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 10 * 60 * 1_000_000_000)
+            if Task.isCancelled { return }
+            await MainActor.run { self?.stopBonsaiSession() }
+        }
+    }
+
     // MARK: storage connection and safe loading
 
     /// Watches for the drive being connected or removed, so launching the app
@@ -954,7 +1114,7 @@ final class AppModel: ObservableObject {
         codeModelName = values["codeModel"] ?? codeModelName
         visionModelName = values["visionModel"] ?? visionModelName
         imageModelName = values["imageModel"] ?? imageModelName
-        if let backend = values["imageBackend"], ["Off", "DrawThings", "Ollama"].contains(backend) { imageBackend = backend }
+        if let backend = values["imageBackend"], ["Off", "Bonsai", "DrawThings", "Ollama"].contains(backend) { imageBackend = backend }
         if let mode = values["actionsMode"], ["Off", "Changes", "All"].contains(mode) { actionsMode = mode }
         if let mode = values["webMode"], ["Auto", "On", "Off"].contains(mode) { webMode = mode }
         allowEmojis = values["allowEmojis"] == "true"
@@ -970,6 +1130,9 @@ final class AppModel: ObservableObject {
         if let pitch = values["kokoroPitch"], let parsed = Double(pitch) { kokoroPitch = min(4, max(-4, parsed)) }
         endpoint = AppModel.engineEndpoint   // the engine address is no longer user-editable
         selectedTheme = values["theme"] ?? selectedTheme
+        checkForUpdates = values["checkForUpdates"] == "true"
+        lastSeenVersion = values["lastSeenVersion"] ?? ""
+        settingsWereLoaded = true
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
@@ -1006,6 +1169,8 @@ final class AppModel: ObservableObject {
             "contextTokens": String(contextTokens),
             "endpoint": endpoint,
             "theme": selectedTheme,
+            "checkForUpdates": String(checkForUpdates),
+            "lastSeenVersion": lastSeenVersion,
             "matchSystemAppearance": String(matchSystemAppearance),
             "customColours": encodedColours,
             "voiceEngine": voiceEngine,
@@ -2844,6 +3009,8 @@ final class AppModel: ObservableObject {
         if imageBackend == "Off" {
             appendAssistantMessage("Drawing pictures is switched off, so nothing was started and nothing was written to this Mac. You can turn it on in Settings under AI models, but the picture makers either need a lot of memory or keep some files on the Mac itself.", to: conversationID)
             status = "Picture drawing is off"
+        } else if imageBackend == "Bonsai" {
+            await generateWithBonsai(prompt: prompt, conversationID: conversationID)
         } else if imageBackend == "DrawThings" {
             await generateWithDrawThings(prompt: prompt, conversationID: conversationID)
         } else {

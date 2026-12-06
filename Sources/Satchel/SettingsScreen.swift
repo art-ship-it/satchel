@@ -258,10 +258,13 @@ struct SettingsScreen: View {
                     Group {
                         Picker("Picture maker",selection:$app.imageBackend) {
                             Text("Off").tag("Off")
+                            Text("Built-in: Bonsai (about 3.9 GB download, no other app needed)").tag("Bonsai")
                             Text("Draw Things app (local, needs its own download)").tag("DrawThings")
                             Text("Ollama image model (experimental, needs lots of memory)").tag("Ollama")
                         }.onChange(of:app.imageBackend) { _, _ in app.saveSettings() }
-                        if app.imageBackend == "Ollama" {
+                        if app.imageBackend == "Bonsai" {
+                            BonsaiSettingsBlock()
+                        } else if app.imageBackend == "Ollama" {
                             modelPicker("IMAGE MODEL (Ollama)",selection:$app.imageModelName,allowSame:true,emptyLabel:"None (drawing is off)")
                         } else {
                             Text("Install the free Draw Things app, download a small image model inside it, then open its settings and switch on the API server (port 7860). Satchel frees the chat model's memory, asks Draw Things for the picture and saves it in the Generated folder. The model, size and quality are the ones chosen in Draw Things. Draw Things keeps its own settings and history in the Mac's Library folder.")
@@ -337,6 +340,9 @@ struct SettingsScreen: View {
                         Button("Show action log") { app.revealActionLog() }.buttonStyle(.bordered)
                     }
                     ActionHistoryView()
+                }
+                section("UPDATES",subtitle:"Check for a newer Satchel, and see what changed.") {
+                    UpdateSettingsBlock()
                 }
                 section("LOCAL AI ENGINE",subtitle:"The models run locally through Ollama. No administrator access is used.") {
                     Text("Private engine on 127.0.0.1:11435. Satchel starts it from your Satchel folder and stops it when you quit. The engine itself never connects to any other server.").font(.system(size:10)).foregroundStyle(Brand.muted)

@@ -16,19 +16,7 @@ jobs:
           swift --version
           sw_vers
       - name: Build satchel-draw with xcodebuild
-        working-directory: ImageHelper
-        run: |
-          set -o pipefail
-          mkdir -p ../build
-          xcodebuild -list
-          SCHEME=$(xcodebuild -list | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -i -m1 'satchel-draw' || true)
-          [ -n "$SCHEME" ] || SCHEME=$(xcodebuild -list | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -i -m1 'SatchelDraw' || true)
-          echo "scheme: $SCHEME"
-          xcodebuild -scheme "$SCHEME" -configuration Release \
-            -destination 'platform=macOS,arch=arm64' \
-            -derivedDataPath ../build/helper \
-            -skipPackagePluginValidation -skipMacroValidation \
-            build 2>&1 | tee ../build/xcodebuild.log | tail -n 80
+        run: bash scripts/build_helper.sh
       - name: What was produced
         run: |
           find build/helper/Build/Products -maxdepth 3 | head -50

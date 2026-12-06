@@ -16,11 +16,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compiler version
         run: swiftc --version
+      - name: Reuse the picture helper build when it has not changed
+        id: helpercache
+        uses: actions/cache@v4
+        with:
+          path: build/helper
+          key: helper-${{ runner.os }}-${{ hashFiles('ImageHelper/**', 'scripts/build_helper.sh') }}
+      - name: Build the picture helper
+        if: steps.helpercache.outputs.cache-hit != 'true'
+        run: bash scripts/build_helper.sh
       - name: Build the app
+        env:
+          HELPER_DIR: ${{ github.workspace }}/build/helper/Build/Products/Release
         run: bash scripts/build_app.sh --package
       - name: Show what was built
         run: |
           file build/Satchel.app/Contents/MacOS/Satchel
+          ls -la build/Satchel.app/Contents/Helpers
+          file build/Satchel.app/Contents/Helpers/satchel-draw
           codesign -dv build/Satchel.app
       - uses: actions/upload-artifact@v4
         with:
