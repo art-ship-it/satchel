@@ -158,6 +158,7 @@ For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose 
 |---|---|
 | 🔎 **Web search** | Searches DuckDuckGo and Wikipedia with no account. Only your search words leave the Mac. |
 | 🛠 **Actions** | Add calendar events, draft emails, work with files in your folder, run commands and run your own Shortcuts. It **always shows what it will do and asks first**. See [Safe by design](#safe-by-design). |
+| 🔌 **Connections** | Optional, built-in links to GitHub and to Google Docs, Sheets and Slides. See [Connections](#connections). |
 | 📰 **Summaries** | `/summarize` a link or a topic and get a short, sourced summary. See [Summaries](#summaries). |
 | 🖼 **Pictures from text** | A built-in picture maker (Bonsai, **experimental**) that runs on your Mac with no other app, or the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
 
@@ -232,6 +233,16 @@ Turn it on in **Settings → AI models → Picture maker**:
 - **Draw Things app**: install the free Draw Things app, download a small image model inside it, open its settings and switch on the API server (port 7860). Satchel pauses its chat model to free memory, asks Draw Things for the picture and saves it in your **Generated** folder. Draw Things keeps its own settings and models in your Mac's Library folder, outside your Satchel folder.
 - **Ollama image model** (experimental): for Macs with plenty of memory, if your Ollama build offers image models.
 
+## Connections
+
+Satchel has no plugin store and never runs code it downloaded: every connection is built in, off by default, and switched on in **Settings → Connections**. **Actions** must also be on, because Satchel uses connections the same way it uses your calendar, and shows what it will do first.
+
+**GitHub.** Ask things like "what issues are open in art-ship-it/satchel?", "read README.md in that repository" or "summarise pull request 12". Public repositories work without a token. To reach private repositories, or to let Satchel create an issue or comment, paste a [GitHub token](https://github.com/settings/tokens) in Settings. A fine-grained token limited to the repositories you choose is safest. The token is kept in one small file in your Satchel folder, readable only by your Mac account, and is hidden in the action log. Satchel **always shows the exact issue or comment and asks before posting**, and posting is switched off for the rest of a message once it has read outside text, so a malicious issue cannot steer it into posting.
+
+**Google Docs, Sheets and Slides.** Paste a link, or point Satchel at a `.gdoc`, `.gsheet` or `.gslides` file in your synced Google Drive folder, and it reads the text. This works for files shared as "Anyone with the link can view". Satchel does not sign in to Google, so it **cannot open private files and cannot change your documents**. For a private file, download it as Word, Excel or PowerPoint into your Satchel folder and it can read that. A sheet is read one tab at a time. Signing in with Google would need a Google developer account for the project and is not built.
+
+It is new and has not been tried against every kind of document or repository, so tell me what you see in [Issues](../../issues).
+
 ## Summaries
 
 Type `/summarize https://example.com/article` for a short summary of a page, or `/summarize solar panels in the UK` to summarise what the web says about a topic. You can also paste a link and say "summarise this". It works even when web search is off, because you asked for it: only that link or those search words leave your Mac. The summary lists its sources so you can check them. The same works from a Satchel folder on a drive or on the Mac itself.
@@ -279,7 +290,7 @@ Yes. Satchel is free and open source under the MIT licence. The models it downlo
 <details>
 <summary><b>Does it need the internet?</b></summary>
 
-Only for setup, the optional features above (including the one-time picture model download), `/summarize`, and update checks if you switch them on. Day to day it works offline.
+Only for setup, the optional features above (including the one-time picture model download), `/summarize`, GitHub and Google files if you switch those on and ask, and update checks if you switch them on. Day to day it works offline.
 </details>
 
 <details>

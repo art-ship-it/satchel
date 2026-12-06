@@ -183,6 +183,16 @@ final class AppModel: ObservableObject {
     private var bonsaiIdleTask: Task<Void, Never>?
     var bonsaiFolder: URL { BonsaiModel.folder(in: root) }
 
+    // MARK: connections (GitHub, Google files shared by link)
+    /// Both are off until the person switches them on. Nothing contacts GitHub or Google otherwise.
+    @Published var githubEnabled = false
+    @Published var googleEnabled = false
+    @Published var githubToken = ""
+    @Published var connectionsStatus = ""
+    var connectionsTokenURL: URL { root.appendingPathComponent("Configuration/connections.json") }
+    /// Only the switched-on tools are offered to the model. Writing tools need a saved token.
+    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty) }
+
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
     /// so it can never attach to some other Ollama whose models live on the Mac's disk.
@@ -886,6 +896,33 @@ final class AppModel: ObservableObject {
         }
     }
 
+
+    // MARK: connections
+
+    func saveGitHubToken(_ token: String) {
+        guard workspaceChosen else { connectionsStatus = "Choose where Satchel keeps its files first."; return }
+        let clean = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try Connections.writeToken(clean, to: connectionsTokenURL)
+            githubToken = clean
+            connectionsStatus = clean.isEmpty ? "The token was removed." : "The token was saved."
+        } catch {
+            connectionsStatus = "The token could not be saved: \(error.localizedDescription)"
+        }
+    }
+
+    func testGitHubConnection() async {
+        connectionsStatus = "Testing…"
+        let result = await Connections.githubRequest("GET", githubToken.isEmpty ? "/rate_limit" : "/user", token: githubToken)
+        if let error = result.error { connectionsStatus = error; return }
+        if githubToken.isEmpty {
+            connectionsStatus = "GitHub can be reached. No token is saved, so only public repositories can be read."
+        } else {
+            let login = ((result.json as? [String: Any])?["login"] as? String) ?? "your account"
+            connectionsStatus = "Connected to GitHub as \(login)."
+        }
+    }
+
     // MARK: storage connection and safe loading
 
     /// Watches for the drive being connected or removed, so launching the app
@@ -1133,6 +1170,9 @@ final class AppModel: ObservableObject {
         checkForUpdates = values["checkForUpdates"] == "true"
         lastSeenVersion = values["lastSeenVersion"] ?? ""
         settingsWereLoaded = true
+        githubEnabled = values["githubEnabled"] == "true"
+        googleEnabled = values["googleEnabled"] == "true"
+        githubToken = Connections.readToken(from: connectionsTokenURL)
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
@@ -1171,6 +1211,8 @@ final class AppModel: ObservableObject {
             "theme": selectedTheme,
             "checkForUpdates": String(checkForUpdates),
             "lastSeenVersion": lastSeenVersion,
+            "githubEnabled": String(githubEnabled),
+            "googleEnabled": String(googleEnabled),
             "matchSystemAppearance": String(matchSystemAppearance),
             "customColours": encodedColours,
             "voiceEngine": voiceEngine,
@@ -2855,10 +2897,11 @@ final class AppModel: ObservableObject {
         var tainted = startTainted
         while true {
             try Task.checkCancellation()
-            let toolList = tainted ? ActionTools.schemas.filter { schema in
+            let allSchemas = ActionTools.schemas + githubToolsSchemas
+            let toolList = tainted ? allSchemas.filter { schema in
                 let function = schema["function"] as? [String: Any]
                 return !ActionSafety.switchedOffAfterOutsideText.contains((function?["name"] as? String) ?? "")
-            } : ActionTools.schemas
+            } : allSchemas
             let reply = try await chatMessage(model: model, messages: conversation, tools: toolList, options: ["num_ctx": contextTokens], timeout: 900)
             let content = ((reply["content"] as? String) ?? "").replacingOccurrences(of: "(?s)<think>.*?</think>", with: "", options: .regularExpression)
             let calls = (reply["tool_calls"] as? [[String: Any]]) ?? []
@@ -2932,10 +2975,15 @@ final class AppModel: ObservableObject {
 
         thinkingLabel = summary
         if ActionTools.usesScreen.contains(name) { await hideForControl() }
-        let result = await ActionTools.run(name, args: args, workspace: root, holder: actionProcessHolder)
+        let result: String
+        if Connections.handles(name) {
+            result = await Connections.run(name, args: args, token: githubToken)
+        } else {
+            result = await ActionTools.run(name, args: args, workspace: root, holder: actionProcessHolder)
+        }
         let failed = result.hasPrefix("ERROR")
         recordActionRow(summary + (failed ? " (it failed)" : ""), to: conversationID)
-        let keepPrivate = ["mail_read", "mail_recent", "read_file", "screen_text", "screen_map", "calendar_events"].contains(name)
+        let keepPrivate = ["mail_read", "mail_recent", "read_file", "screen_text", "screen_map", "calendar_events"].contains(name) || Connections.readOnlyNames.contains(name)
         appendActionLog(name, args, keepPrivate ? "(contents not logged)" : result)
         return ActionTools.clip(result)
     }

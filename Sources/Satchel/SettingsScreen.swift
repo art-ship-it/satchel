@@ -342,6 +342,9 @@ struct SettingsScreen: View {
                     }
                     ActionHistoryView()
                 }
+                section("CONNECTIONS",subtitle:"Optional links to GitHub and to Google Docs, Sheets and Slides. Off until you switch them on.") {
+                    ConnectionsSettingsBlock()
+                }
                 section("UPDATES",subtitle:"Check for a newer Satchel, and see what changed.") {
                     UpdateSettingsBlock()
                 }

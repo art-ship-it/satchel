@@ -127,9 +127,9 @@ final class LockedBuffer: @unchecked Sendable {
 }
 
 enum ActionTools {
-    static let readOnly: Set<String> = ["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map", "list_shortcuts"]
+    static let readOnly: Set<String> = ["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map", "list_shortcuts"].union(Connections.readOnlyNames)
     /// These are always confirmed one by one, even after "Allow for this chat".
-    static let alwaysAsk: Set<String> = ["run_command", "applescript", "run_shortcut"]
+    static let alwaysAsk: Set<String> = ["run_command", "applescript", "run_shortcut"].union(Connections.alwaysAskNames)
 
     // MARK: what the model is told it can do
 
@@ -238,7 +238,7 @@ enum ActionTools {
         case "type_text": return "Typing \(s("text").count) characters with the keyboard"
         case "press_key": return "Pressing \(s("modifiers").isEmpty ? "" : s("modifiers") + "+")\(s("key"))"
         case "scroll": return "Scrolling \(s("direction"))"
-        default: return "Using \(name)"
+        default: return Connections.describe(name, args)
         }
     }
 
@@ -256,7 +256,7 @@ enum ActionTools {
         case "type_text": return "This exact text will be typed with the keyboard into whatever has focus:\n\n" + s("text") + "\n\n(Satchel hides itself first, so it goes to the app behind it.)"
         case "screen_click_text", "screen_click_at", "press_key", "scroll":
             return describe(name, args) + "\n\n(Satchel hides itself first, so this goes to the app behind it. It moves your real mouse and keyboard.)"
-        default: return describe(name, args)
+        default: return Connections.handles(name) ? Connections.detail(name, args) : describe(name, args)
         }
     }
 
@@ -287,7 +287,7 @@ enum ActionTools {
             if let reason = ActionSafety.sensitivePathReason(text(args["path"]), forWriting: true) { found.append(reason) }
             if ["true", "1", "yes"].contains(text(args["overwrite"]).lowercased()) { found.append("Replaces a file that already exists.") }
             return found
-        default: return []
+        default: return Connections.warnings(name, args)
         }
     }
 
