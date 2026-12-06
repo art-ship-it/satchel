@@ -4,7 +4,7 @@
 [flux-2-swift-mlx](https://github.com/VincentGourbin/flux-2-swift-mlx) by Vincent Gourbin
 (MIT licence, see `LICENSE-flux-2-swift-mlx`), taken at revision `c67e1e811187f50469aa8763d1406c51585b63c5`.
 
-Satchel's changes to that copy are small and were applied with `tools/vendor_flux2.py` (kept as a record of exactly what changed; it expects the upstream package checked out next to it):
+Satchel's changes to that copy are small and are listed in `PATCHES.md`:
 
 - a Bonsai loader (`Loading/BonsaiWeights.swift`, new file) that reads the 2-bit packed weights
 - the pipeline can be pointed at a Bonsai model folder instead of the Hugging Face cache
