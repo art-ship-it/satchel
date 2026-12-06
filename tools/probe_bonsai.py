@@ -37,3 +37,9 @@ for p in ["transformer-packed-mflux/diffusion_pytorch_model.safetensors", "vae/d
             print(f"{k}\t{v['dtype']}\t{v['shape']}")
     except Exception as e:
         print("failed:", e)
+
+print("===== file tree")
+import urllib.request as _u
+tree = json.loads(_u.urlopen("https://huggingface.co/api/models/prism-ml/bonsai-image-ternary-4B-mlx-2bit/tree/main?recursive=true", timeout=60).read())
+for item in tree:
+    print(item.get("type"), item.get("path"), item.get("size"))
