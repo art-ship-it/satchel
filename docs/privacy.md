@@ -16,9 +16,12 @@
 | Setup: model | The Ollama model library | A normal download request |
 | Optional voice install | GitHub and Hugging Face (through the installer script) | Normal download requests |
 | Web search, **only if you turn it on** | DuckDuckGo and Wikipedia | Your search words |
-| Pictures, **only if you turn it on** | Draw Things on this Mac (`127.0.0.1:7860`) | Your picture prompt, never leaving the Mac |
+| Pictures with Bonsai, **only when you press Download** | Hugging Face | A normal download request for the model files (about 3.9 GB, once). Drawing itself happens on your Mac and your prompts stay on it |
+| Pictures with Draw Things, **only if you choose it** | Draw Things on this Mac (`127.0.0.1:7860`) | Your picture prompt, never leaving the Mac |
+| Summaries, **only when you type /summarize** | The link you gave, or DuckDuckGo and Wikipedia for a topic | The page request, or your topic words |
+| Updates, **only if you press Check or switch the check on** | GitHub | A request for the latest release. Nothing about you |
 
-With Web access set to **Off** (the default) Satchel does not search the web.
+With Web access set to **Off** (the default) Satchel does not search the web by itself. The one exception is a `/summarize` you type yourself.
 
 ## What Satchel does not do
 

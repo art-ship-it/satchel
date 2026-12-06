@@ -346,7 +346,8 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
         <div><dt>Setup</dt><dd>Downloads the engine from GitHub and a language model from the Ollama library, once.</dd></div>
         <div><dt>Natural voice</dt><dd>Optional. Downloads the voice files, once.</dd></div>
         <div><dt>Web search</dt><dd>Off by default. If you switch it on, only your search words go to DuckDuckGo and Wikipedia.</dd></div>
-        <div><dt>Pictures</dt><dd>Off by default. Talks to the Draw Things app on your own Mac. Nothing leaves it.</dd></div>
+        <div><dt>Pictures</dt><dd>Off by default. The built-in picture maker downloads its model once from Hugging Face, and then draws on your Mac. Draw Things, if you prefer it, stays on your Mac.</dd></div>
+        <div><dt>Summaries</dt><dd>Only when you ask with /summarize. The link or search words you gave are fetched, nothing else.</dd></div>
         <div><dt>Updates</dt><dd>Only when you press Check for updates, or switch on the check at start-up. It asks GitHub for the newest version number and sends nothing about you.</dd></div>
       </dl>
     </div>
@@ -366,7 +367,8 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
         <div><dt>Quick Ask</dt><dd>Press Control, Option and Space anywhere for a small question bar. It stays separate from your chats and is not saved.</dd></div>
         <div><dt>Actions <span class="optional">off by default</span></dt><dd>Add calendar events, draft emails, work with files, run commands and run your Shortcuts. It shows what it will do and asks first, every time.</dd></div>
         <div><dt>Web search <span class="optional">off by default</span></dt><dd>When you want fresh facts, it can search the web with no account.</dd></div>
-        <div><dt>Pictures from text <span class="optional">off by default</span></dt><dd>Connect the free Draw Things app to make images from a description.</dd></div>
+        <div><dt>Summaries</dt><dd>Type /summarize with a link or a topic for a short summary that lists its sources.</dd></div>
+        <div><dt>Pictures from text <span class="optional">off by default, experimental</span></dt><dd>A built-in picture maker (Bonsai) draws on your Mac after a one-time download, with no other app. The free Draw Things app also works.</dd></div>
         <div><dt>Light and Dark</dt><dd>Satchel Light and Satchel Dark, with a switch to follow your Mac automatically.</dd></div>
         <div><dt>Safe Eject and Danger zone</dt><dd>Save everything and eject your drive with one button. Or wipe Satchel and everything it stored, just as easily.</dd></div>
       </dl>
@@ -553,7 +555,7 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
       <li><a href="https://github.com/art-ship-it/satchel/issues/new/choose">Report a problem</a></li>
       <li><a href="https://github.com/art-ship-it/satchel/blob/main/docs/privacy.md">Privacy details</a></li>
     </ul>
-    <p class="small">Built on Ollama for running models, with optional Kokoro for natural speech and Draw Things for pictures. This site is plain HTML and CSS with one small script for the copy buttons. It has no trackers, cookies or outside requests.</p>
+    <p class="small">Built on Ollama for running models, with optional Kokoro for natural speech and Bonsai or Draw Things for pictures. This site is plain HTML and CSS with one small script for the copy buttons. It has no trackers, cookies or outside requests.</p>
   </div>
 </footer>
 

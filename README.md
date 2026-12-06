@@ -158,7 +158,8 @@ For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose 
 |---|---|
 | 🔎 **Web search** | Searches DuckDuckGo and Wikipedia with no account. Only your search words leave the Mac. |
 | 🛠 **Actions** | Add calendar events, draft emails, work with files in your folder, run commands and run your own Shortcuts. It **always shows what it will do and asks first**. See [Safe by design](#safe-by-design). |
-| 🖼 **Pictures from text** | Connects to the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
+| 📰 **Summaries** | `/summarize` a link or a topic and get a short, sourced summary. See [Summaries](#summaries). |
+| 🖼 **Pictures from text** | A built-in picture maker (Bonsai, **experimental**) that runs on your Mac with no other app, or the free [Draw Things](https://drawthings.ai) app. See [Image generation](#image-generation). |
 
 ### Look and feel
 
@@ -223,12 +224,17 @@ More detail: [docs/privacy.md](docs/privacy.md).
 
 ## Image generation
 
-Ask for a picture with `/image a lighthouse at sunset` or by saying "draw a picture of…". It is **off by default** because image models are heavy: an 8 GB Mac cannot run them through Ollama.
+Ask for a picture with `/image a lighthouse at sunset` or by saying "draw a picture of…". It is **off by default** because image models are heavy.
 
 Turn it on in **Settings → AI models → Picture maker**:
 
-- **Draw Things app** (recommended): install the free Draw Things app, download a small image model inside it, open its settings and switch on the API server (port 7860). Satchel pauses its chat model to free memory, asks Draw Things for the picture and saves it in your **Generated** folder. Draw Things keeps its own settings and models in your Mac's Library folder, outside your Satchel folder.
+- **Built-in: Bonsai** (experimental): no other app is needed. Press **Download the picture model** once (about 3.9 GB from Hugging Face, kept in your Satchel Data folder, resumable if the connection drops). A small helper program inside Satchel then draws on your Mac. On an 8 GB Mac it frees the chat model first, makes pictures up to 768 × 768 and unloads everything afterwards. With 16 GB or more it keeps the model ready and goes up to 1024 × 1024. The model is [Bonsai Image 4B](https://huggingface.co/prism-ml/bonsai-image-ternary-4B-mlx-2bit) (Apache 2.0) and needs an Apple silicon Mac with macOS 15 or newer. It is new code that has been compiled but not yet tried on every Mac, so tell me what you see in [Issues](../../issues).
+- **Draw Things app**: install the free Draw Things app, download a small image model inside it, open its settings and switch on the API server (port 7860). Satchel pauses its chat model to free memory, asks Draw Things for the picture and saves it in your **Generated** folder. Draw Things keeps its own settings and models in your Mac's Library folder, outside your Satchel folder.
 - **Ollama image model** (experimental): for Macs with plenty of memory, if your Ollama build offers image models.
+
+## Summaries
+
+Type `/summarize https://example.com/article` for a short summary of a page, or `/summarize solar panels in the UK` to summarise what the web says about a topic. You can also paste a link and say "summarise this". It works even when web search is off, because you asked for it: only that link or those search words leave your Mac. The summary lists its sources so you can check them. The same works from a Satchel folder on a drive or on the Mac itself.
 
 <img src="docs/assets/stitch.svg" width="100%" height="8" alt="">
 
@@ -273,7 +279,7 @@ Yes. Satchel is free and open source under the MIT licence. The models it downlo
 <details>
 <summary><b>Does it need the internet?</b></summary>
 
-Only for setup, the optional features above, and update checks if you switch them on. Day to day it works offline.
+Only for setup, the optional features above (including the one-time picture model download), `/summarize`, and update checks if you switch them on. Day to day it works offline.
 </details>
 
 <details>
@@ -335,7 +341,7 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security issu
 
 ## Credits
 
-Built on [Ollama](https://ollama.com) for running models, with optional [Kokoro](https://github.com/hexgrad/kokoro) for natural speech and [Draw Things](https://drawthings.ai) for pictures.
+Built on [Ollama](https://ollama.com) for running models, with optional [Kokoro](https://github.com/hexgrad/kokoro) for natural speech, [Bonsai](https://huggingface.co/prism-ml/bonsai-image-ternary-4B-mlx-2bit) or [Draw Things](https://drawthings.ai) for pictures. The picture helper uses [MLX](https://github.com/ml-explore/mlx-swift) and code from [flux-2-swift-mlx](https://github.com/VincentGourbin/flux-2-swift-mlx). Licences of everything bundled are in `THIRD_PARTY_NOTICES.md` and inside the app.
 
 ## Licence
 

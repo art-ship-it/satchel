@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+- Built-in picture maker (experimental): Bonsai draws on your Mac with no other app. One-time resumable download of about 3.9 GB, 768 pixel pictures on 8 GB Macs and 1024 pixel pictures on 16 GB and more
+- `/summarize` a link or a topic for a short, sourced summary, even when web search is off
+- A disk image with a proper window: background, arrow and icon layout
+- `THIRD_PARTY_NOTICES.md` and the licence texts of bundled software inside the app
+
+### Fixed
+- The Updates section was missing from Settings in 1.2.0, and the update settings and What's new were not saved. They work now
+- Links and buttons use Satchel's colour instead of the system blue
+- The sidebar buttons and settings categories can be clicked anywhere in their box, not only on the icon or text
+
 ## 1.2.0
 
 - Safer saving: if the drive is unplugged while you chat, changes that could not be saved are kept and saved automatically when the same drive comes back
