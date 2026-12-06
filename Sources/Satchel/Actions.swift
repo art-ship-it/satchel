@@ -127,9 +127,9 @@ final class LockedBuffer: @unchecked Sendable {
 }
 
 enum ActionTools {
-    static let readOnly: Set<String> = ["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map", "list_shortcuts"].union(Connections.readOnlyNames)
+    static let readOnly: Set<String> = Set<String>(["calendar_events", "mail_recent", "mail_read", "list_folder", "read_file", "screen_text", "screen_map", "list_shortcuts"]).union(Connections.readOnlyNames)
     /// These are always confirmed one by one, even after "Allow for this chat".
-    static let alwaysAsk: Set<String> = ["run_command", "applescript", "run_shortcut"].union(Connections.alwaysAskNames)
+    static let alwaysAsk: Set<String> = Set<String>(["run_command", "applescript", "run_shortcut"]).union(Connections.alwaysAskNames)
 
     // MARK: what the model is told it can do
 
