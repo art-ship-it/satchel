@@ -113,4 +113,93 @@ final class ConnectionsTests: XCTestCase {
         let token = "ghp_" + String(repeating: "a1B2c3", count: 6)
         XCTAssertFalse(ActionSafety.redact("used \(token) to read").contains(token))
     }
+
+    // MARK: Google full access
+
+    func testScriptHoldsTheKeyAndCannotDeleteOrShare() {
+        let key = Connections.makeScriptKey()
+        XCTAssertEqual(key.count, 40)
+        let script = Connections.googleScript(key: key)
+        XCTAssertTrue(script.contains("const KEY = '\(key)';"))
+        XCTAssertTrue(script.contains("request.key !== KEY"))
+        for forbidden in ["setTrashed", "removeFile", "addEditor", "addViewer", "setSharing", "moveTo", "makeCopy", "UrlFetchApp", "MailApp", "GmailApp"] {
+            XCTAssertFalse(script.contains(forbidden), forbidden)
+        }
+        XCTAssertNotEqual(Connections.makeScriptKey(), Connections.makeScriptKey())
+    }
+
+    func testOnlyRealScriptAddressesAreAccepted() {
+        XCTAssertNotNil(Connections.validScriptURL("https://script.google.com/macros/s/AKfycbxExample/exec"))
+        XCTAssertNotNil(Connections.validScriptURL("  https://script.google.com/a/macros/school.org/s/AKfycbxExample/exec "))
+        XCTAssertNil(Connections.validScriptURL("http://script.google.com/macros/s/AKfycbxExample/exec"))
+        XCTAssertNil(Connections.validScriptURL("https://example.com/macros/s/AKfycbxExample/exec"))
+        XCTAssertNil(Connections.validScriptURL("https://script.google.com/macros/s/AKfycbxExample/dev"))
+        XCTAssertNil(Connections.validScriptURL("https://script.google.com.evil.com/macros/s/x/exec"))
+        XCTAssertNil(Connections.validScriptURL("not a link"))
+    }
+
+    func testFileIDsComeFromLinksOrPlainIDs() {
+        let id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+        XCTAssertEqual(Connections.googleID(from: "https://docs.google.com/document/d/\(id)/edit"), id)
+        XCTAssertEqual(Connections.googleID(from: "https://drive.google.com/file/d/\(id)/view"), id)
+        XCTAssertEqual(Connections.googleID(from: id), id)
+        XCTAssertNil(Connections.googleID(from: "my notes"))
+        XCTAssertNil(Connections.googleID(from: "https://example.com/d/\(id)"))
+    }
+
+    func testRowsAreUnderstoodInSeveralShapes() {
+        let grid = Connections.parseRows("[[\"Name\",\"Score\"],[\"Ann\",5]]")
+        XCTAssertEqual(grid?.count, 2)
+        XCTAssertEqual(grid?[1].count, 2)
+        XCTAssertEqual(Connections.parseRows("[\"a\",\"b\",\"c\"]")?.count, 1)
+        let text = Connections.parseRows("a\tb\nc\td")
+        XCTAssertEqual(text?.count, 2)
+        XCTAssertEqual(text?[0].count, 2)
+        XCTAssertEqual(Connections.parseRows("x | y")?[0].count, 2)
+        XCTAssertNil(Connections.parseRows(""))
+        XCTAssertNil(Connections.parseRows(nil))
+    }
+
+    func testEditingToolsAppearOnlyWithTheScript() {
+        func names(_ list: [[String: Any]]) -> Set<String> {
+            Set(list.compactMap { ($0["function"] as? [String: Any])?["name"] as? String })
+        }
+        XCTAssertEqual(names(Connections.schemas(github: false, google: true, canWrite: false, googleEdit: false)), ["google_read"])
+        XCTAssertEqual(names(Connections.schemas(github: false, google: true, canWrite: false, googleEdit: true)),
+                       ["google_read", "google_find", "google_create", "google_edit"])
+        XCTAssertTrue(names(Connections.schemas(github: false, google: false, canWrite: false, googleEdit: true)).isEmpty)
+    }
+
+    func testGoogleChangesAreOnlyForApprovalAndReadsAreNot() {
+        for name in Connections.googleWriteNames {
+            XCTAssertFalse(ActionTools.readOnly.contains(name))
+            XCTAssertTrue(Connections.handles(name))
+        }
+        for name in Connections.googleReadNames { XCTAssertTrue(ActionTools.readOnly.contains(name)) }
+    }
+
+    func testApprovalShowsTheWholeGoogleChange() {
+        let args: [String: Any] = ["op": "doc_replace", "link": "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrSt/edit",
+                                   "find": "colour", "replace": "color"]
+        let text = Connections.detail("google_edit", args)
+        XCTAssertTrue(text.contains("colour"))
+        XCTAssertTrue(text.contains("color"))
+        XCTAssertTrue(text.contains("Version history"))
+    }
+
+    func testEditsAreCheckedBeforeAnythingIsSent() async {
+        let bridge = GoogleBridge(url: URL(string: "https://script.google.com/macros/s/AKfycbxExample/exec")!, key: "k")
+        let link = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+        let noOp = await Connections.googleRun("google_edit", args: ["op": "delete_everything", "link": link], bridge: bridge)
+        XCTAssertTrue(noOp.hasPrefix("ERROR"))
+        let noLink = await Connections.googleRun("google_edit", args: ["op": "doc_append", "text": "hi", "link": "my notes"], bridge: bridge)
+        XCTAssertTrue(noLink.hasPrefix("ERROR"))
+        let noRows = await Connections.googleRun("google_edit", args: ["op": "sheet_write", "link": link, "range": "A1"], bridge: bridge)
+        XCTAssertTrue(noRows.hasPrefix("ERROR"))
+        let tooMany = await Connections.googleRun("google_edit", args: ["op": "sheet_append", "link": link,
+                                                                       "values": Array(repeating: ["x"], count: 300)], bridge: bridge)
+        XCTAssertTrue(tooMany.contains("too many"))
+        let noScript = await Connections.googleRun("google_find", args: ["query": "x"], bridge: nil)
+        XCTAssertTrue(noScript.contains("Settings"))
+    }
 }

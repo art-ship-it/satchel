@@ -189,9 +189,17 @@ final class AppModel: ObservableObject {
     @Published var googleEnabled = false
     @Published var githubToken = ""
     @Published var connectionsStatus = ""
+    @Published var googleStatus = ""
+    @Published var googleScriptURL = ""
+    @Published var googleKey = ""
+    /// Set only once the person has deployed the script in their own Google account and saved its address.
+    var googleBridge: GoogleBridge? {
+        guard let url = Connections.validScriptURL(googleScriptURL), !googleKey.isEmpty else { return nil }
+        return GoogleBridge(url: url, key: googleKey)
+    }
     var connectionsTokenURL: URL { root.appendingPathComponent("Configuration/connections.json") }
     /// Only the switched-on tools are offered to the model. Writing tools need a saved token.
-    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty) }
+    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty, googleEdit: googleBridge != nil) }
 
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
@@ -923,6 +931,56 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Google full access
+
+    /// Makes the secret key the first time and returns the script to paste into Google Apps Script.
+    func prepareGoogleScript() -> String {
+        guard workspaceChosen else { googleStatus = "Choose where Satchel keeps its files first."; return "" }
+        if googleKey.isEmpty {
+            let fresh = Connections.makeScriptKey()
+            do {
+                try Connections.writeSecret("googleKey", fresh, to: connectionsTokenURL)
+                googleKey = fresh
+            } catch {
+                googleStatus = "The key could not be saved: \(error.localizedDescription)"
+                return ""
+            }
+        }
+        googleStatus = "Script ready. Press Copy script, then follow the steps."
+        return Connections.googleScript(key: googleKey)
+    }
+
+    func saveGoogleScriptAddress(_ text: String) {
+        guard workspaceChosen else { googleStatus = "Choose where Satchel keeps its files first."; return }
+        guard let url = Connections.validScriptURL(text) else {
+            googleStatus = "That is not the right address. It starts with https://script.google.com/macros/ and ends in /exec."
+            return
+        }
+        guard !googleKey.isEmpty else { googleStatus = "Press Make my script first, so the script and Satchel share a key."; return }
+        do {
+            try Connections.writeSecret("googleScriptURL", url.absoluteString, to: connectionsTokenURL)
+            googleScriptURL = url.absoluteString
+            googleStatus = "Address saved. Press Test."
+        } catch {
+            googleStatus = "The address could not be saved: \(error.localizedDescription)"
+        }
+    }
+
+    func testGoogleBridge() async {
+        guard let bridge = googleBridge else { googleStatus = "Save the web app address first."; return }
+        googleStatus = "Testing…"
+        let result = await bridge.call("ping", [:])
+        googleStatus = result.ok ? result.text + ". Full access works." : result.text
+    }
+
+    func removeGoogleBridge() {
+        try? Connections.writeSecret("googleScriptURL", "", to: connectionsTokenURL)
+        try? Connections.writeSecret("googleKey", "", to: connectionsTokenURL)
+        googleScriptURL = ""
+        googleKey = ""
+        googleStatus = "Full access was removed from Satchel. To stop the script itself, open it in Google Apps Script and choose Deploy, then Manage deployments, then archive it."
+    }
+
     // MARK: storage connection and safe loading
 
     /// Watches for the drive being connected or removed, so launching the app
@@ -1173,6 +1231,8 @@ final class AppModel: ObservableObject {
         githubEnabled = values["githubEnabled"] == "true"
         googleEnabled = values["googleEnabled"] == "true"
         githubToken = Connections.readToken(from: connectionsTokenURL)
+        googleScriptURL = Connections.readSecret("googleScriptURL", from: connectionsTokenURL)
+        googleKey = Connections.readSecret("googleKey", from: connectionsTokenURL)
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
@@ -2977,7 +3037,7 @@ final class AppModel: ObservableObject {
         if ActionTools.usesScreen.contains(name) { await hideForControl() }
         let result: String
         if Connections.handles(name) {
-            result = await Connections.run(name, args: args, token: githubToken)
+            result = await Connections.run(name, args: args, token: githubToken, bridge: googleBridge)
         } else {
             result = await ActionTools.run(name, args: args, workspace: root, holder: actionProcessHolder)
         }

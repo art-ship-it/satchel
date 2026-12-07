@@ -5,7 +5,7 @@
 ### Added
 - Built-in picture maker (experimental): Bonsai draws on your Mac with no other app. One-time resumable download of about 3.9 GB, 768 pixel pictures on 8 GB Macs and 1024 pixel pictures on 16 GB and more
 - `/summarize` a link or a topic for a short, sourced summary, even when web search is off
-- Connections (Settings > Connections, both off until you switch them on): GitHub, to read repositories, files, issues and pull requests, and with your token and your approval each time to create issues and comments; and Google Docs, Sheets and Slides shared by link, or as pointer files in your synced Google Drive folder. They are built in, with no downloaded plugin code
+- Connections (Settings > Connections, both off until you switch them on): GitHub, to read repositories, files, issues and pull requests, and with your token and your approval each time to create issues and comments; and Google Docs, Sheets and Slides: read files shared by link with no setup, or add a small script to your own Google account (Satchel makes it, no developer account needed) to find, read, create and edit your files live, with your approval for every change. They are built in, with no downloaded plugin code
 - A disk image with a proper window: background, arrow and icon layout
 - `THIRD_PARTY_NOTICES.md` and the licence texts of bundled software inside the app
 
