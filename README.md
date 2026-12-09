@@ -250,6 +250,16 @@ How it stays safe: the script lives in your account and you can read all of it. 
 
 It is new and has not been tried against every kind of document, repository or mailbox, so tell me what you see in [Issues](../../issues).
 
+## More ways to work
+
+- **Bring your memories over.** In **Memory**, press **Import…**. Copy the ready-made question into ChatGPT, Claude, Gemini or another assistant, paste its answer back (or choose a file), and tick what you want to keep. Nothing is saved until you press Import, and nothing leaves your Mac. **Export…** saves your memories as a Markdown file.
+- **Standing instructions.** In **Settings → Chat**, tell Satchel how you like answers once, and choose Short, Balanced or Detailed replies.
+- **Pin, duplicate, copy and export chats.** Right-click a chat in the sidebar.
+- **Regenerate or edit.** Right-click the last reply to regenerate it, or your last question to edit and resend it.
+- **Command K** opens a quick switcher for your chats.
+- **Slash shortcuts.** Type `/recap`, `/todo`, `/simpler`, `/shorter`, `/longer` or `/continue` and press Return.
+- **Back up** your chats, memory and settings to a folder you choose from **Settings → Storage and privacy**.
+
 ## Summaries
 
 Type `/summarize https://example.com/article` for a short summary of a page, or `/summarize solar panels in the UK` to summarise what the web says about a topic. You can also paste a link and say "summarise this". It works even when web search is off, because you asked for it: only that link or those search words leave your Mac. The summary lists its sources so you can check them. The same works from a Satchel folder on a drive or on the Mac itself.

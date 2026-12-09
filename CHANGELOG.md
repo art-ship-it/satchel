@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+- Bring your memories over from another assistant. In Memory, press Import and either copy the ready-made question into ChatGPT, Claude, Gemini or anything similar and paste its answer back, or choose a file (text, Markdown, JSON, PDF or Word). You see every item, can change its category and untick anything before it is saved. Items already in memory are marked and skipped. It all happens on this Mac
+- Export your memories as a Markdown file, from the same screen
+- Standing instructions and reply length (Settings > Chat). Tell Satchel once how you like answers, and choose Short, Balanced or Detailed. The standing instructions never override the rules about honesty or asking before actions
+- Pin chats to the top of the sidebar (right-click a chat), and duplicate, copy or export a whole chat as a Markdown file from the same menu
+- Regenerate the last reply, or edit and resend your last question (right-click it). Offered for plain typed questions, not for ones with attachments
+- Press Command K to jump to any chat by typing part of its name or of something said in it
+- Slash shortcuts in the message box: /recap, /todo, /simpler, /shorter, /longer and /continue
+- Back up now (Settings > Storage and privacy): copies your chats, memory and settings into a new dated folder you choose. Passwords and keys from Connections are left out
+
 ## 1.4.0
 
 ### Added

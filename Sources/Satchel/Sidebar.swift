@@ -15,6 +15,79 @@ import CryptoKit
 import Network
 import UniformTypeIdentifiers
 
+/// Press Command K to jump to any chat by typing part of its name or of something said in it.
+struct ChatSwitcherSheet: View {
+    @EnvironmentObject var app: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @FocusState private var focused: Bool
+
+    private var matches: [Conversation] {
+        let ordered = app.conversations.sorted(by: Conversation.sidebarOrder)
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return Array(ordered.prefix(12)) }
+        return Array(ordered.filter { item in
+            item.title.localizedCaseInsensitiveContains(text) || item.messages.contains { $0.content.localizedCaseInsensitiveContains(text) }
+        }.prefix(12))
+    }
+
+    private func open(_ item: Conversation) {
+        app.selectConversation(item)
+        app.page = .chat
+        dismiss()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TextField("Search your chats. Return opens the first result.", text: $query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 16))
+                .padding(16)
+                .focused($focused)
+                .onSubmit {
+                    if let first = matches.first { open(first) }
+                    else { app.newConversation(); app.page = .chat; dismiss() }
+                }
+            Divider()
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(matches) { item in
+                        Button { open(item) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: item.pinned ? "pin.fill" : "bubble.left")
+                                    .font(.system(size: 11)).foregroundStyle(item.pinned ? Brand.accent : Brand.muted).frame(width: 16)
+                                Text(item.title).lineLimit(1).font(.system(size: 13)).foregroundStyle(Brand.text)
+                                Spacer(minLength: 8)
+                                Text(item.updated, style: .date).font(.system(size: 10)).foregroundStyle(Brand.muted)
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if matches.isEmpty {
+                        Text("No chat matches. Press Return to start a new one.")
+                            .font(.system(size: 12)).foregroundStyle(Brand.muted).padding(20)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            Divider()
+            HStack {
+                Button("New conversation") { app.newConversation(); app.page = .chat; dismiss() }
+                    .buttonStyle(.plain).foregroundStyle(Brand.accent).font(.system(size: 12))
+                Spacer()
+                Button("Close") { dismiss() }.buttonStyle(.plain).foregroundStyle(Brand.muted).font(.system(size: 12))
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(12)
+        }
+        .frame(width: 540, height: 430)
+        .background(Brand.background)
+        .onAppear { focused = true }
+    }
+}
+
 struct Sidebar: View {
 
     @EnvironmentObject var app: AppModel
@@ -176,7 +249,7 @@ struct Sidebar: View {
                                         .onExitCommand { renamingID = nil }
                                 } else {
                                     Button { app.selectConversation(item) } label: {
-                                        Text(item.title)
+                                        (item.pinned ? Text(Image(systemName: "pin.fill")) + Text("  ") : Text("")) + Text(item.title)
                                             .lineLimit(1)
                                             .font(.system(size: 11, weight: app.selectedID == item.id ? .semibold : .regular))
                                             .foregroundStyle(app.selectedID == item.id ? Brand.accent : Brand.text)
@@ -186,7 +259,12 @@ struct Sidebar: View {
                                     }
                                     .buttonStyle(.plain)
                                     .contextMenu {
+                                        Button(item.pinned ? "Unpin" : "Pin to top") { app.togglePin(item.id) }
                                         Button("Rename…") { renameText = item.title; renamingID = item.id }
+                                        Button("Duplicate") { app.duplicateChat(item.id) }
+                                        Button("Copy chat") { app.copyChat(item.id) }
+                                        Button("Export as Markdown…") { app.exportChat(item.id) }
+                                        Divider()
                                         Button("Delete", role: .destructive) { app.deleteConversation(item) }
                                     }
                                     Button { renameText = item.title; renamingID = item.id } label: {

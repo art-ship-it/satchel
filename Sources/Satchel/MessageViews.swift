@@ -102,6 +102,12 @@ struct MessageBubble: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(message.content, forType: .string)
                 }
+                if !isUser && app.isLastAssistantMessage(message.id) && app.canRedoLastExchange {
+                    Button("Regenerate reply") { app.redoLastExchange(sendNow: true) }
+                }
+                if isUser && app.isLastUserMessage(message.id) && app.canRedoLastExchange {
+                    Button("Edit and resend") { app.redoLastExchange(sendNow: false) }
+                }
                 Button("Delete message", role: .destructive) { app.requestDeleteMessages([message.id]) }
             }
 

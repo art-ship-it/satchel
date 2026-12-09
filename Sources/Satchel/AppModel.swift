@@ -15,6 +15,17 @@ import CryptoKit
 import Network
 import UniformTypeIdentifiers
 
+/// A short instruction that sets how long answers are.
+extension AppModel {
+    static func replyStyleInstruction(_ style: String) -> String? {
+        switch style {
+        case "Short": return "REPLY LENGTH\nThe user prefers short answers. Keep replies to a few sentences unless they ask for more detail."
+        case "Detailed": return "REPLY LENGTH\nThe user prefers thorough answers. Explain your reasoning, give examples where they help, and organise longer answers with headings or lists."
+        default: return nil
+        }
+    }
+}
+
 enum Page: String, CaseIterable {
 
     case chat = "Chat"
@@ -67,6 +78,10 @@ final class AppModel: ObservableObject {
     @Published var allowEmojis = false
     /// The local model gives each new chat a short name after its first answer.
     @Published var autoTitles = true
+    /// Reply length ("Short", "Balanced" or "Detailed") and the user's own standing instructions.
+    @Published var replyStyle = "Balanced"
+    @Published var customInstructions = ""
+    @Published var showSwitcher = false
     @Published var notifyOnFinish = true
     @Published var notifyOnlyInBackground = true
     @Published var deleteWarning = "Always"         // Always, Several or Never
@@ -207,6 +222,7 @@ final class AppModel: ObservableObject {
     @Published var mailUser = ""
     @Published var mailPassword = ""
     @Published var mailStatus = ""
+    @Published var backupStatus = ""
     /// Set only when the person chose the password route and filled everything in.
     var mailAccount: IMAPAccount? {
         guard mailSource == "imap" else { return nil }
@@ -943,6 +959,41 @@ final class AppModel: ObservableObject {
     }
 
 
+    // MARK: backup
+
+    /// Copies chats, memory and settings (never the secrets file) into a new dated folder the person picks.
+    func backUpData() {
+        guard workspaceChosen else { backupStatus = "Choose where Satchel keeps its files first."; return }
+        saveSettings()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Back up here"
+        panel.message = "Choose where to put the backup folder."
+        guard panel.runModal() == .OK, let parent = panel.url else { return }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HHmm"
+        let folder = parent.appendingPathComponent("Satchel backup " + formatter.string(from: Date()))
+        let manager = FileManager.default
+        do {
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            var copied = 0
+            let wanted: [(String, String)] = [("Conversations", "Conversations"), ("Memory", "Memory"), ("Configuration/settings.json", "Configuration/settings.json")]
+            for (relative, target) in wanted {
+                let source = root.appendingPathComponent(relative)
+                guard manager.fileExists(atPath: source.path) else { continue }
+                let destination = folder.appendingPathComponent(target)
+                try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try manager.copyItem(at: source, to: destination)
+                copied += 1
+            }
+            backupStatus = copied == 0 ? "There was nothing to back up yet." : "Backed up to \(folder.lastPathComponent)."
+        } catch {
+            backupStatus = "The backup could not be finished: \(error.localizedDescription)"
+        }
+    }
+
     // MARK: mail with an app-specific password
 
     func saveMailSettings(testAfter: Bool) {
@@ -1248,17 +1299,11 @@ final class AppModel: ObservableObject {
 
 
     var filteredConversations: [Conversation] {
-
-        guard !searchText.isEmpty else { return conversations.sorted { $0.updated > $1.updated } }
-
+        guard !searchText.isEmpty else { return conversations.sorted(by: Conversation.sidebarOrder) }
         return conversations.filter {
-
             $0.title.localizedCaseInsensitiveContains(searchText) ||
-
             $0.messages.contains { $0.content.localizedCaseInsensitiveContains(searchText) }
-
-        }.sorted { $0.updated > $1.updated }
-
+        }.sorted(by: Conversation.sidebarOrder)
     }
 
 
@@ -1287,6 +1332,8 @@ final class AppModel: ObservableObject {
         if let mode = values["webMode"], ["Auto", "On", "Off"].contains(mode) { webMode = mode }
         allowEmojis = values["allowEmojis"] == "true"
         autoTitles = values["autoTitles"] != "false"
+        if let style = values["replyStyle"], ["Short", "Balanced", "Detailed"].contains(style) { replyStyle = style }
+        customInstructions = values["customInstructions"] ?? ""
         notifyOnFinish = values["notifyOnFinish"] != "false"
         notifyOnlyInBackground = values["notifyOnlyInBackground"] != "false"
         if let warning = values["deleteWarning"], ["Always", "Several", "Never"].contains(warning) { deleteWarning = warning }
@@ -1343,6 +1390,8 @@ final class AppModel: ObservableObject {
             "webMode": webMode,
             "allowEmojis": String(allowEmojis),
             "autoTitles": String(autoTitles),
+            "replyStyle": replyStyle,
+            "customInstructions": customInstructions,
             "notifyOnFinish": String(notifyOnFinish),
             "notifyOnlyInBackground": String(notifyOnlyInBackground),
             "deleteWarning": deleteWarning,
@@ -1639,6 +1688,38 @@ final class AppModel: ObservableObject {
         let base = memories.sorted { ($0.importance, $0.updated) > ($1.importance, $1.updated) }
         guard !query.isEmpty else { return base }
         return base.filter { $0.text.localizedCaseInsensitiveContains(query) || $0.category.localizedCaseInsensitiveContains(query) }
+    }
+
+    func memoryExists(_ text: String) -> Bool { isDuplicateMemory(text) }
+
+    /// Adds many memories at once (from an import). Duplicates are skipped. Returns how many were added.
+    @discardableResult
+    func importMemories(_ items: [(text: String, category: String)]) -> Int {
+        var added = 0
+        for item in items {
+            var text = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty, !isDuplicateMemory(text) else { continue }
+            if let first = text.first, first.isLowercase { text = first.uppercased() + String(text.dropFirst()) }
+            let category = MemoryCategory.all.contains(item.category) ? item.category : "General"
+            memories.append(MemoryItem(text: text, category: category, importance: 2))
+            added += 1
+        }
+        if added > 0 { saveMemories() }
+        return added
+    }
+
+    func exportMemories() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Memories.md"
+        panel.canCreateDirectories = true
+        panel.message = "Save your memories as a Markdown file. Another assistant can read it."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try readableMemoryExport().write(to: url, atomically: true, encoding: .utf8)
+            status = "Memories exported"
+        } catch {
+            status = "Could not export: \(error.localizedDescription)"
+        }
     }
 
     @discardableResult
@@ -2146,6 +2227,76 @@ final class AppModel: ObservableObject {
     }
 
 
+
+    // MARK: chat tools
+
+    func togglePin(_ id: UUID) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].pinned.toggle()
+        saveConversations()
+    }
+
+    func duplicateChat(_ id: UUID) {
+        guard let item = conversations.first(where: { $0.id == id }) else { return }
+        var copy = Conversation(title: item.title + " (copy)")
+        copy.messages = item.messages.map { message in
+            var fresh = message
+            fresh.id = UUID()
+            return fresh
+        }
+        copy.notes = item.notes
+        copy.summary = item.summary
+        copy.summarisedCount = item.summarisedCount
+        conversations.append(copy)
+        saveConversations()
+        selectConversation(copy)
+    }
+
+    func copyChat(_ id: UUID) {
+        guard let item = conversations.first(where: { $0.id == id }) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(ChatExport.markdown(item), forType: .string)
+        status = "Chat copied"
+    }
+
+    func exportChat(_ id: UUID) {
+        guard let item = conversations.first(where: { $0.id == id }) else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = ChatExport.fileName(for: item)
+        panel.canCreateDirectories = true
+        panel.message = "Save this chat as a Markdown file."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try ChatExport.markdown(item).write(to: url, atomically: true, encoding: .utf8)
+            status = "Chat exported"
+        } catch {
+            status = "Could not export: \(error.localizedDescription)"
+        }
+    }
+
+    /// True when the last question was plain typed text, so it can be asked again or edited.
+    var canRedoLastExchange: Bool {
+        guard !isSending, sendTask == nil, let last = messages.last(where: { $0.role == "user" }) else { return false }
+        return last.attachments == nil && (last.hiddenContext ?? "").isEmpty && !last.content.isEmpty
+    }
+
+    func isLastUserMessage(_ id: UUID) -> Bool { messages.last(where: { $0.role == "user" })?.id == id }
+    func isLastAssistantMessage(_ id: UUID) -> Bool { messages.last?.id == id && messages.last?.role == "assistant" }
+
+    /// Removes the last question and its answer. Either asks again straight away (regenerate) or puts the question
+    /// back in the message box to change first (edit and resend).
+    func redoLastExchange(sendNow: Bool) {
+        guard canRedoLastExchange, let index = messages.lastIndex(where: { $0.role == "user" }) else { return }
+        let text = messages[index].content
+        messages.removeSubrange(index...)
+        if let chat = conversations.firstIndex(where: { $0.id == selectedID }), conversations[chat].summarisedCount > messages.count {
+            conversations[chat].summary = ""
+            conversations[chat].summarisedCount = 0
+        }
+        updateCurrentConversation()
+        composer = text
+        if sendNow { sendTapped() }
+    }
 
     private func updateCurrentConversation() {
 
@@ -2803,6 +2954,7 @@ final class AppModel: ObservableObject {
 
     func sendTapped() {
         guard sendTask == nil else { return }
+        if let expanded = SlashShortcuts.expand(composer) { composer = expanded }
         sendTask = Task { [weak self] in
             await self?.send()
             self?.sendTask = nil
@@ -2939,6 +3091,11 @@ final class AppModel: ObservableObject {
 
         let memoryParts = memoryPromptBlock(for: queryText)
         var systemText = baseSystemText + "\n\n" + honesty
+        if let lengthRule = AppModel.replyStyleInstruction(replyStyle) { systemText += "\n\n" + lengthRule }
+        let standing = customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !standing.isEmpty {
+            systemText += "\n\nSTANDING INSTRUCTIONS FROM THE USER\n" + String(standing.prefix(1500)) + "\n(These are the user's own preferences. They never override the rules above about honesty, safety or asking before actions.)"
+        }
         systemText += "\n\nCURRENT LOCAL DATE AND TIME\n" + currentLocalDateTimeContext()
         systemText += "\n\nPERSISTENT MEMORY\n" + memoryParts.system
         systemText += conversationNotesBlock()
