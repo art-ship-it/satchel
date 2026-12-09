@@ -249,7 +249,7 @@ struct Sidebar: View {
                                         .onExitCommand { renamingID = nil }
                                 } else {
                                     Button { app.selectConversation(item) } label: {
-                                        (item.pinned ? Text(Image(systemName: "pin.fill")) + Text("  ") : Text("")) + Text(item.title)
+                                        ((item.pinned ? Text(Image(systemName: "pin.fill")) + Text("  ") : Text("")) + Text(item.title))
                                             .lineLimit(1)
                                             .font(.system(size: 11, weight: app.selectedID == item.id ? .semibold : .regular))
                                             .foregroundStyle(app.selectedID == item.id ? Brand.accent : Brand.text)
