@@ -189,12 +189,13 @@ enum IMAPWire {
 
     /// A text value inside quotes, with the characters that could end the quote made harmless.
     static func quote(_ text: String) -> String {
-        var clean = ""
-        for character in text where character != "\r" && character != "\n" {
-            if character == "\\" || character == "\"" { clean.append("\\") }
-            clean.append(character)
+        // Scalars, not Characters: Swift treats a CR LF pair as one Character, which would slip past a Character check.
+        var clean = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars where scalar != "\r" && scalar != "\n" {
+            if scalar == "\\" || scalar == "\"" { clean.append("\\") }
+            clean.append(scalar)
         }
-        return "\"" + clean + "\""
+        return "\"" + String(clean) + "\""
     }
 }
 
