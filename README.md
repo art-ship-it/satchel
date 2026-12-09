@@ -246,7 +246,9 @@ Satchel has no plugin store and never runs code it downloaded: every connection 
 
 How it stays safe: the script lives in your account and you can read all of it. It has no code to delete files, share them, email anything or contact other websites. It ignores any request that does not carry the 40-character secret key Satchel put in it. The key and the script's address are stored in one small file in your Satchel folder, readable only by your Mac account. Satchel never signs in to Google and never holds your Google password. "Anyone can open" is a Google setting that only means the web address does not ask for a sign-in. Use a personal Google account, because some school and work accounts do not allow it. To switch it off, press Remove full access in Settings and archive the deployment in Apps Script.
 
-It is new and has not been tried against every kind of document or repository, so tell me what you see in [Issues](../../issues).
+**Mail.** By default Satchel reads mail through the Mail app on this Mac, which covers every account added there. As an option, **Settings → Connections → Mail** can read an inbox directly with an **app-specific password** from iCloud Mail, Gmail, Yahoo Mail or any IMAP server. Satchel shows the steps for making the password for your provider. It connects over an encrypted connection, opens the inbox read-only and never marks mail as read, moved or deleted. Be aware that an app-specific password cannot be limited to reading: whoever holds it could also send and delete mail on that account. Satchel keeps it in one small file in your Satchel folder, readable only by your Mac account, and you can cancel it any time on the provider's page. Outlook.com and Hotmail no longer accept app passwords, so use the Mail app for those. Drafts open in your default mail app and are never sent by Satchel.
+
+It is new and has not been tried against every kind of document, repository or mailbox, so tell me what you see in [Issues](../../issues).
 
 ## Summaries
 

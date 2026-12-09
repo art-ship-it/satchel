@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Plain-language checks that make approvals clearer. They use nothing but Foundation so they can be tested on their own.

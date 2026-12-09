@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Limits that keep a conversation inside the model's memory, using nothing but Foundation so they can be tested alone.

@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -447,7 +448,7 @@ final class ImageHelperSession: @unchecked Sendable {
     }
 
     /// Sends one request and returns when the helper reports the picture or an error.
-    func render(prompt: String, width: Int, height: Int, steps: Int, seed: UInt64?, outputPath: String,
+    func render(prompt: String, width: Int, height: Int, steps: Int, seed: UInt64?, outputPath: String, careful: Bool = false,
                 onEvent: @escaping @Sendable (ImageHelperEvent) -> Void) async -> ImageHelperEvent {
         await withCheckedContinuation { (next: CheckedContinuation<ImageHelperEvent, Never>) in
             let resumed = ByteCounter(start: 0)
@@ -463,7 +464,7 @@ final class ImageHelperSession: @unchecked Sendable {
                 }
             }
             lock.unlock()
-            var request: [String: Any] = ["id": UUID().uuidString, "prompt": prompt, "width": width, "height": height, "steps": steps, "out": outputPath]
+            var request: [String: Any] = ["id": UUID().uuidString, "prompt": prompt, "width": width, "height": height, "steps": steps, "out": outputPath, "tiling": careful ? "careful" : "off"]
             if let seed = seed { request["seed"] = NSNumber(value: seed) }
             guard var data = try? JSONSerialization.data(withJSONObject: request, options: [.sortedKeys]) else {
                 finish(.failed("The picture request could not be prepared."))

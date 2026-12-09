@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Colours code in the code panel. It reads the code once, token by token, so it is fast and works offline.

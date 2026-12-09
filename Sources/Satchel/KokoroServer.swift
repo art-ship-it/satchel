@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// The helper that keeps the Kokoro voice loaded. Satchel writes it onto the USB at start-up.

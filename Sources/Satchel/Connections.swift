@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Connections: optional, built-in links to GitHub and to Google Docs, Sheets and Slides.
@@ -862,7 +863,7 @@ struct ConnectionsSettingsBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("These are built into Satchel. Nothing is installed and no one else's code runs. Each one is off until you switch it on, and Actions (above) must be on for Satchel to use them.")
+            Text("Built into Satchel: nothing is installed and no one else's code runs. For Satchel to use any of these, Actions must also be switched on in Computer control.")
                 .font(.system(size: 11)).foregroundStyle(Brand.muted)
 
             Toggle(isOn: Binding(get: { app.githubEnabled }, set: { app.githubEnabled = $0; app.saveSettings() })) {

@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 struct ActionHistoryView: View {
@@ -64,6 +65,8 @@ struct SettingsScreen: View {
         case voice = "Voice"
         case control = "Computer control"
         case storage = "Storage and privacy"
+        case connections = "Connections"
+        case updates = "Updates"
         case danger = "Danger zone"
         var id: String { rawValue }
         var icon: String {
@@ -74,6 +77,8 @@ struct SettingsScreen: View {
             case .voice: return "waveform"
             case .control: return "cursorarrow.click.2"
             case .storage: return "lock.shield"
+            case .connections: return "link"
+            case .updates: return "arrow.down.circle"
             case .danger: return "exclamationmark.triangle"
             }
         }
@@ -85,6 +90,8 @@ struct SettingsScreen: View {
             case .voice: return "Speaking replies aloud, the voice, speed and pitch."
             case .control: return "What the assistant may do on this Mac, always with your approval."
             case .storage: return "Where your data lives and what leaves this Mac."
+            case .connections: return "Optional links to GitHub, Google and your mailbox. Everything here is off until you switch it on."
+            case .updates: return "Check for a newer Satchel and see what changed."
             case .danger: return "Permanent actions that cannot be undone."
             }
         }
@@ -98,6 +105,8 @@ struct SettingsScreen: View {
         if title.hasPrefix("AI MODELS") || title.hasPrefix("LOCAL AI") { return .models }
         if title.hasPrefix("COMPUTER") { return .control }
         if title.hasPrefix("DANGER") { return .danger }
+        if title.hasPrefix("CONNECTIONS") || title.hasPrefix("MAIL") { return .connections }
+        if title.hasPrefix("UPDATES") { return .updates }
         return .storage
     }
 
@@ -232,6 +241,10 @@ struct SettingsScreen: View {
                         .font(.system(size:10)).foregroundStyle(Brand.muted)
                     Toggle("Allow emojis in replies",isOn:$app.allowEmojis).tint(Brand.accent)
                         .onChange(of:app.allowEmojis) { _, _ in app.saveSettings() }
+                    Toggle("Let the AI name new chats",isOn:$app.autoTitles).tint(Brand.accent)
+                        .onChange(of:app.autoTitles) { _, _ in app.saveSettings() }
+                    Text("After the first answer, the same local model gives the chat a short name. A chat you rename yourself is never changed.")
+                        .font(.system(size:10)).foregroundStyle(Brand.muted)
                     Toggle("Send a Mac notification when a response is finished",isOn:$app.notifyOnFinish).tint(Brand.accent)
                         .onChange(of:app.notifyOnFinish) { _, _ in app.saveSettings() }
                     Toggle("Only when Satchel is not the front app",isOn:$app.notifyOnlyInBackground).tint(Brand.accent)
@@ -344,6 +357,9 @@ struct SettingsScreen: View {
                 }
                 section("CONNECTIONS",subtitle:"Optional links to GitHub and to Google Docs, Sheets and Slides. Off until you switch them on.") {
                     ConnectionsSettingsBlock()
+                }
+                section("MAIL",subtitle:"Choose how Satchel reads your email. Off until an Action asks for it, and always read-only.") {
+                    MailSettingsBlock()
                 }
                 section("UPDATES",subtitle:"Check for a newer Satchel, and see what changed.") {
                     UpdateSettingsBlock()

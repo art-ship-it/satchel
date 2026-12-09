@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 // The first-run setup screen and the view that decides whether to show it.
@@ -138,7 +139,7 @@ struct SetupView: View {
                 .font(.system(size: 12)).foregroundStyle(Brand.muted)
             primaryButton("Get started") { app.setupStep = .location }
             if app.setupAlreadyDone {
-                Button("Back to Satchel") { app.leaveSetup() }.buttonStyle(.link)
+                Button("Back to Satchel") { app.leaveSetup() }.buttonStyle(.plain).foregroundStyle(Brand.accent)
             }
         }
     }
@@ -176,10 +177,10 @@ struct SetupView: View {
                 }
                 Toggle("Also copy Satchel onto the drive so it runs from there", isOn: $copyApp)
                     .font(.system(size: 12)).tint(Brand.accent)
-                Button("Refresh drives") { app.refreshDrives() }.buttonStyle(.link)
+                Button("Refresh drives") { app.refreshDrives() }.buttonStyle(.plain).foregroundStyle(Brand.accent)
             }
             .foregroundStyle(Brand.text)
-            Button("Back") { app.setupStep = .welcome }.buttonStyle(.link)
+            Button("Back") { app.setupStep = .welcome }.buttonStyle(.plain).foregroundStyle(Brand.accent)
         }
     }
 
@@ -206,7 +207,7 @@ struct SetupView: View {
                     primaryButton("Download and install") { app.installEngine() }
                 }
             }
-            if !app.setupBusy { Button("Back") { app.setupStep = .location }.buttonStyle(.link) }
+            if !app.setupBusy { Button("Back") { app.setupStep = .location }.buttonStyle(.plain).foregroundStyle(Brand.accent) }
         }
     }
 
@@ -257,9 +258,9 @@ struct SetupView: View {
                 if !app.modelPullStatus.isEmpty {
                     Text(app.modelPullStatus).font(.system(size: 11)).foregroundStyle(Brand.muted)
                 }
-                Button("Skip for now") { app.setupStep = .extras }.buttonStyle(.link)
+                Button("Skip for now") { app.setupStep = .extras }.buttonStyle(.plain).foregroundStyle(Brand.accent)
             }
-            if !app.isPullingModel { Button("Back") { app.setupStep = .engine }.buttonStyle(.link) }
+            if !app.isPullingModel { Button("Back") { app.setupStep = .engine }.buttonStyle(.plain).foregroundStyle(Brand.accent) }
         }
     }
 
@@ -295,7 +296,7 @@ struct SetupView: View {
             Text("Web search, pictures, calendar and mail, and controlling apps are all switched off until you turn them on in Settings.")
                 .font(.system(size: 12)).foregroundStyle(Brand.muted)
             HStack {
-                Button("Back") { app.setupStep = .model }.buttonStyle(.link)
+                Button("Back") { app.setupStep = .model }.buttonStyle(.plain).foregroundStyle(Brand.accent)
                 Spacer()
                 primaryButton("Continue", enabled: !app.voiceInstalling) { app.setupStep = .finish }
             }
@@ -315,7 +316,7 @@ struct SetupView: View {
             }
             .font(.system(size: 13)).foregroundStyle(Brand.text)
             HStack {
-                Button("Back") { app.setupStep = .extras }.buttonStyle(.link)
+                Button("Back") { app.setupStep = .extras }.buttonStyle(.plain).foregroundStyle(Brand.accent)
                 Spacer()
                 primaryButton("Start using Satchel") { app.finishSetup(name: name, notes: notes) }
             }

@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 enum AppVersion {
@@ -254,12 +255,31 @@ struct ReleaseNotesCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.system(size: 20, weight: .bold)).foregroundStyle(Brand.text)
             ScrollView {
-                Text(Self.render(notes))
-                    .font(.system(size: 13)).foregroundStyle(Brand.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(ReleaseNotesParser.blocks(notes).enumerated()), id: \.offset) { _, block in
+                        switch block.kind {
+                        case .heading:
+                            Text(ReleaseNotesParser.inline(block.text))
+                                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.text)
+                                .padding(.top, 8)
+                        case .bullet:
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•").foregroundStyle(Brand.accent)
+                                Text(ReleaseNotesParser.inline(block.text))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .font(.system(size: 13)).foregroundStyle(Brand.text)
+                        case .text:
+                            Text(ReleaseNotesParser.inline(block.text))
+                                .font(.system(size: 13)).foregroundStyle(Brand.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
             }
-            .frame(minHeight: 160, maxHeight: 360)
+            .frame(minHeight: 220, maxHeight: 460)
             HStack {
                 Spacer()
                 if let primary = primary {
@@ -273,15 +293,34 @@ struct ReleaseNotesCard: View {
         .frame(width: 520)
         .background(Brand.background)
     }
+}
 
-    /// Changelog bullets shown as plain lines.
-    static func render(_ notes: String) -> AttributedString {
-        let lines = notes.components(separatedBy: "\n").map { line -> String in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") { return "•  " + trimmed.dropFirst(2) }
-            return trimmed
+/// Turns the changelog text into headings, bullets and paragraphs so the sheet does not show raw markdown.
+enum ReleaseNotesParser {
+    enum Kind: Equatable { case heading, bullet, text }
+    struct Block: Equatable { let kind: Kind; let text: String }
+
+    static func blocks(_ notes: String) -> [Block] {
+        var result: [Block] = []
+        for raw in notes.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            if line.hasPrefix("#") {
+                let text = line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)
+                if !text.isEmpty { result.append(Block(kind: .heading, text: text)) }
+            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                result.append(Block(kind: .bullet, text: String(line.dropFirst(2))))
+            } else {
+                result.append(Block(kind: .text, text: line))
+            }
         }
-        return AttributedString(lines.joined(separator: "\n"))
+        return result
+    }
+
+    /// Bold, italics, `code` and links inside one line.
+    static func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnly)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 

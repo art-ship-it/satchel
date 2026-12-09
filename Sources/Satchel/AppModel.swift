@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 enum Page: String, CaseIterable {
@@ -64,6 +65,8 @@ final class AppModel: ObservableObject {
     @Published var isPullingModel = false
     @Published var webMode = "Off"                 // Auto, On or Off
     @Published var allowEmojis = false
+    /// The local model gives each new chat a short name after its first answer.
+    @Published var autoTitles = true
     @Published var notifyOnFinish = true
     @Published var notifyOnlyInBackground = true
     @Published var deleteWarning = "Always"         // Always, Several or Never
@@ -196,6 +199,23 @@ final class AppModel: ObservableObject {
     var googleBridge: GoogleBridge? {
         guard let url = Connections.validScriptURL(googleScriptURL), !googleKey.isEmpty else { return nil }
         return GoogleBridge(url: url, key: googleKey)
+    }
+    // Mail with an app-specific password (the Mail app stays the default). Kept in the same private file as the other secrets.
+    @Published var mailSource = "app"
+    @Published var mailProvider = MailProvider.icloud.rawValue
+    @Published var mailHost = ""
+    @Published var mailUser = ""
+    @Published var mailPassword = ""
+    @Published var mailStatus = ""
+    /// Set only when the person chose the password route and filled everything in.
+    var mailAccount: IMAPAccount? {
+        guard mailSource == "imap" else { return nil }
+        let provider = MailProvider(rawValue: mailProvider) ?? .other
+        let host = (provider == .other ? mailHost : provider.host).trimmingCharacters(in: .whitespacesAndNewlines)
+        let user = mailUser.trimmingCharacters(in: .whitespacesAndNewlines)
+        let password = mailPassword.filter { !$0.isWhitespace }
+        guard !host.isEmpty, !user.isEmpty, !password.isEmpty else { return nil }
+        return IMAPAccount(host: host, user: user, password: password)
     }
     var connectionsTokenURL: URL { root.appendingPathComponent("Configuration/connections.json") }
     /// Only the switched-on tools are offered to the model. Writing tools need a saved token.
@@ -829,20 +849,18 @@ final class AppModel: ObservableObject {
         await unloadChatModels()
 
         bonsaiIdleTask?.cancel()
-        let session: ImageHelperSession
-        if let kept = bonsaiSession, kept.isRunning, kept.mode == mode {
-            session = kept
-        } else {
+        func startSession() -> ImageHelperSession? {
+            if let kept = bonsaiSession, kept.isRunning, kept.mode == mode { return kept }
             stopBonsaiSession()
-            do {
-                session = try ImageHelperSession(executable: helper, modelFolder: bonsaiFolder, mode: mode,
-                                                 cacheFolder: root.appendingPathComponent("Models/.image-cache"))
-            } catch {
-                appendAssistantMessage("The picture helper could not be started: \(error.localizedDescription)", to: conversationID)
-                status = "Picture failed"
-                return
-            }
-            bonsaiSession = session
+            guard let fresh = try? ImageHelperSession(executable: helper, modelFolder: bonsaiFolder, mode: mode,
+                                                      cacheFolder: root.appendingPathComponent("Models/.image-cache")) else { return nil }
+            bonsaiSession = fresh
+            return fresh
+        }
+        guard var session = startSession() else {
+            appendAssistantMessage("The picture helper could not be started. Reinstall Satchel from the releases page and try again.", to: conversationID)
+            status = "Picture failed"
+            return
         }
         thinkingLabel = "Loading the picture model. The first picture takes longest"
 
@@ -850,21 +868,40 @@ final class AppModel: ObservableObject {
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let target = uniqueDestination(for: folder.appendingPathComponent("picture-\(formatter.string(from: Date())).png"))
         let side = mode.largestSide
-        let outcome: ImageHelperEvent = await withTaskCancellationHandler {
-            await session.render(prompt: prompt, width: side, height: side, steps: 4, seed: nil, outputPath: target.path) { [weak self] event in
-                Task { @MainActor in
-                    guard let self = self else { return }
-                    switch event {
-                    case .loading(let text): if !text.isEmpty { self.thinkingLabel = text }
-                    case .step(let step, let total): self.thinkingLabel = "Drawing the picture: step \(step) of \(total)"
-                    default: break
+        // First try decoding the whole picture at once (no visible seams). If that runs out of memory and the helper
+        // stops, try again in overlapping tiles, which needs less memory but can leave faint joins.
+        var usedTiles = false
+        var outcome: ImageHelperEvent = .failed("The picture helper did not answer.")
+        for attempt in 0..<2 {
+            let careful = attempt == 1
+            let current = session
+            outcome = await withTaskCancellationHandler {
+                await current.render(prompt: prompt, width: side, height: side, steps: 4, seed: nil, outputPath: target.path, careful: careful) { [weak self] event in
+                    Task { @MainActor in
+                        guard let self = self else { return }
+                        switch event {
+                        case .loading(let text): if !text.isEmpty { self.thinkingLabel = text }
+                        case .step(let step, let total): self.thinkingLabel = "Drawing the picture: step \(step) of \(total)"
+                        default: break
+                        }
                     }
                 }
+            } onCancel: {
+                current.stop()
             }
-        } onCancel: {
-            session.stop()
+            if mode == .low || !current.isRunning { stopBonsaiSession() }
+            if Task.isCancelled { break }
+            if case .failed = outcome, attempt == 0 {
+                guard let again = startSession() else { break }
+                session = again
+                usedTiles = true
+                thinkingLabel = "Trying again with less memory"
+                try? FileManager.default.removeItem(at: target)
+                continue
+            }
+            break
         }
-        if mode == .low || !session.isRunning { stopBonsaiSession() } else { scheduleBonsaiIdleStop() }
+        if mode == .high, session.isRunning { scheduleBonsaiIdleStop() }
 
         if Task.isCancelled {
             try? FileManager.default.removeItem(at: target)
@@ -881,7 +918,8 @@ final class AppModel: ObservableObject {
             }
             NSApp.activate(ignoringOtherApps: true)
             let attachment = MessageAttachment(name: target.lastPathComponent, kind: "generated", detail: "Drawn on this Mac with Bonsai", path: "Generated/" + target.lastPathComponent)
-            appendAssistantMessage("Here is your picture.\n\n*Prompt: \(prompt)*", to: conversationID, attachments: [attachment])
+            let tileNote = usedTiles ? "\n\n*This Mac ran short of memory, so the picture was drawn in pieces and may show faint lines where they join. Closing other apps first gives cleaner pictures.*" : ""
+            appendAssistantMessage("Here is your picture.\n\n*Prompt: \(prompt)*" + tileNote, to: conversationID, attachments: [attachment])
             status = "Ready · Picture drawn locally with Bonsai"
             notifyResponseFinished("Your picture is ready.")
         case .failed(let text):
@@ -904,6 +942,41 @@ final class AppModel: ObservableObject {
         }
     }
 
+
+    // MARK: mail with an app-specific password
+
+    func saveMailSettings(testAfter: Bool) {
+        guard workspaceChosen else { mailStatus = "Choose where Satchel keeps its files first."; return }
+        let url = connectionsTokenURL
+        do {
+            try Connections.writeSecret("mailSource", mailSource == "imap" ? "imap" : "", to: url)
+            try Connections.writeSecret("mailProvider", mailProvider, to: url)
+            try Connections.writeSecret("mailHost", mailHost, to: url)
+            try Connections.writeSecret("mailUser", mailUser, to: url)
+            try Connections.writeSecret("mailPassword", mailPassword.filter { !$0.isWhitespace }, to: url)
+        } catch {
+            mailStatus = "Could not save: \(error.localizedDescription)"
+            return
+        }
+        guard mailSource == "imap" else { mailStatus = ""; return }
+        guard let account = mailAccount else { mailStatus = "Fill in the username and the app password first."; return }
+        guard testAfter else { return }
+        mailStatus = "Saved. Testing the connection…"
+        Task {
+            let outcome = await MailBox.test(account)
+            await MainActor.run { self.mailStatus = outcome }
+        }
+    }
+
+    func removeMailPassword() {
+        for key in ["mailPassword", "mailUser", "mailHost", "mailProvider"] { try? Connections.writeSecret(key, "", to: connectionsTokenURL) }
+        mailPassword = ""
+        mailUser = ""
+        mailHost = ""
+        mailSource = "app"
+        try? Connections.writeSecret("mailSource", "", to: connectionsTokenURL)
+        mailStatus = "The password was removed from Satchel. Remember to cancel it on the provider's page too."
+    }
 
     // MARK: connections
 
@@ -1213,6 +1286,7 @@ final class AppModel: ObservableObject {
         if let mode = values["actionsMode"], ["Off", "Changes", "All"].contains(mode) { actionsMode = mode }
         if let mode = values["webMode"], ["Auto", "On", "Off"].contains(mode) { webMode = mode }
         allowEmojis = values["allowEmojis"] == "true"
+        autoTitles = values["autoTitles"] != "false"
         notifyOnFinish = values["notifyOnFinish"] != "false"
         notifyOnlyInBackground = values["notifyOnlyInBackground"] != "false"
         if let warning = values["deleteWarning"], ["Always", "Several", "Never"].contains(warning) { deleteWarning = warning }
@@ -1233,6 +1307,11 @@ final class AppModel: ObservableObject {
         githubToken = Connections.readToken(from: connectionsTokenURL)
         googleScriptURL = Connections.readSecret("googleScriptURL", from: connectionsTokenURL)
         googleKey = Connections.readSecret("googleKey", from: connectionsTokenURL)
+        mailSource = Connections.readSecret("mailSource", from: connectionsTokenURL) == "imap" ? "imap" : "app"
+        mailProvider = Connections.readSecret("mailProvider", from: connectionsTokenURL).isEmpty ? MailProvider.icloud.rawValue : Connections.readSecret("mailProvider", from: connectionsTokenURL)
+        mailHost = Connections.readSecret("mailHost", from: connectionsTokenURL)
+        mailUser = Connections.readSecret("mailUser", from: connectionsTokenURL)
+        mailPassword = Connections.readSecret("mailPassword", from: connectionsTokenURL)
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
@@ -1263,6 +1342,7 @@ final class AppModel: ObservableObject {
             "actionsMode": actionsMode,
             "webMode": webMode,
             "allowEmojis": String(allowEmojis),
+            "autoTitles": String(autoTitles),
             "notifyOnFinish": String(notifyOnFinish),
             "notifyOnlyInBackground": String(notifyOnlyInBackground),
             "deleteWarning": deleteWarning,
@@ -1287,6 +1367,10 @@ final class AppModel: ObservableObject {
             try StorageSafety.write(data, to: settingsURL, keepPreviousEvery: -1)
             settingsDirty = false
             status = "Settings saved"
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if self?.status == "Settings saved" { self?.status = "Ready" }
+            }
         } catch {
             status = "Settings could not be saved: \(error.localizedDescription)"
         }
@@ -1711,6 +1795,44 @@ final class AppModel: ObservableObject {
 
     // MARK: conversations
 
+    /// The name a chat gets from its first message until the model has made a better one.
+    static func automaticTitle(from seed: String) -> String {
+        var text = seed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lowered = text.lowercased()
+        for (command, label) in [("/image ", "Picture: "), ("/summarize ", "Summary: "), ("/summarise ", "Summary: "), ("/summary ", "Summary: "), ("/tldr ", "Summary: ")] where lowered.hasPrefix(command) {
+            text = label + String(text.dropFirst(command.count)).trimmingCharacters(in: .whitespaces)
+            break
+        }
+        return String(text.prefix(42))
+    }
+
+    /// After the first answer, asks the local model for a short name for the chat. A chat the person has renamed is never changed.
+    private func nameConversationIfNeeded(_ id: UUID?, model: String) {
+        guard autoTitles, let id = id, let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        let conversation = conversations[index]
+        guard conversation.messages.filter({ $0.role == "assistant" }).count == 1,
+              let first = conversation.messages.first(where: { $0.role == "user" }) else { return }
+        let seed = first.content.isEmpty ? (first.attachments?.first?.name ?? "New conversation") : first.content
+        let automatic = AppModel.automaticTitle(from: seed)
+        guard conversation.title == automatic, !first.content.isEmpty else { return }
+        let question = String(first.content.prefix(500))
+        let answer = String(conversation.messages.last(where: { $0.role == "assistant" })?.content.prefix(400) ?? "")
+        Task { [weak self] in
+            guard let self = self else { return }
+            let system = "You name chats. Reply with only a title of 2 to 6 words that says what the chat is about. No quotes, no full stop, no emoji, no prefix such as Title."
+            let user = "First message: " + question + "\nStart of the answer: " + answer
+            guard let reply = try? await self.chatOnce(model: model, messages: [["role": "system", "content": system], ["role": "user", "content": user]],
+                                                       options: ["temperature": 0.2, "num_predict": 24, "num_ctx": 2048], timeout: 60) else { return }
+            var title = reply.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first(where: { !$0.isEmpty }) ?? ""
+            if title.lowercased().hasPrefix("title:") { title = String(title.dropFirst(6)) }
+            title = title.trimmingCharacters(in: CharacterSet(charactersIn: " \"'“”‘’*#.:-"))
+            guard title.count >= 3, title.count <= 60, title.split(separator: " ").count <= 9 else { return }
+            guard let now = self.conversations.firstIndex(where: { $0.id == id }), self.conversations[now].title == automatic else { return }
+            self.conversations[now].title = title
+            self.saveConversations()
+        }
+    }
+
     func renameConversation(_ id: UUID, to title: String) {
         let cleaned = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty, let index = conversations.firstIndex(where: { $0.id == id }) else { return }
@@ -2040,7 +2162,7 @@ final class AppModel: ObservableObject {
            let first = messages.first(where: { $0.role == "user" }) {
 
             let seed = first.content.isEmpty ? (first.attachments?.first?.name ?? "New conversation") : first.content
-            conversations[index].title = String(seed.prefix(42))
+            conversations[index].title = AppModel.automaticTitle(from: seed)
 
         }
 
@@ -2369,6 +2491,7 @@ final class AppModel: ObservableObject {
     private func planSearch(for text: String, model: String, forced: Bool) async -> String? {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !forced && cleaned.count < 12 && !cleaned.contains("?") { return nil }
+        if !forced && WebSearch.isPlainCodingTask(cleaned) { return nil }
         var context = ""
         if let previous = messages.dropLast().last(where: { $0.role == "user" }) {
             context = "Earlier question in this chat: " + String(previous.content.prefix(200)) + "\n"
@@ -2907,6 +3030,7 @@ final class AppModel: ObservableObject {
         isSending = false
         thinkingLabel = "Thinking"
         summariseOlderMessagesIfNeeded(for: conversationID, model: model)
+        nameConversationIfNeeded(conversationID, model: model)
 
     }
 
@@ -3038,6 +3162,8 @@ final class AppModel: ObservableObject {
         let result: String
         if Connections.handles(name) {
             result = await Connections.run(name, args: args, token: githubToken, bridge: googleBridge)
+        } else if MailBox.handles(name), let account = mailAccount {
+            result = await MailBox.run(name, args: args, account: account)
         } else {
             result = await ActionTools.run(name, args: args, workspace: root, holder: actionProcessHolder)
         }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+- Mail with an app-specific password (Settings > Connections > Mail). The Mail app stays the default. If you prefer, Satchel can read an inbox directly from iCloud Mail, Gmail, Yahoo Mail or any IMAP server, with step-by-step instructions for making the password. It is read-only: the inbox is opened read-only and nothing is marked as read, moved or deleted. Outlook.com and Hotmail no longer accept app passwords, so keep using the Mail app for those
+- The AI now names new chats (a short title after the first answer). Chats you have renamed are never changed, and there is a switch under Settings > Chat
+- Settings has separate Connections and Updates tabs
+
+### Fixed
+- Pictures from Bonsai no longer show a grid of faint lines. The picture is decoded whole, and only if the Mac runs short of memory does Satchel retry in larger overlapping tiles and say so
+- What's new shows headings, bullets and `code` properly instead of raw markdown, and the window is taller
+- "Back to Satchel" and other link buttons use Satchel's colour instead of system blue
+- A plain request to write code no longer triggers a needless web search with sources
+- Summaries no longer end with a remark about details that were or were not found
+- The "Settings saved" notice in the header clears itself after a few seconds
+- Chats started with `/summarize` or `/image` get a readable title
+- The Connections text no longer points to "Actions (above)" and no longer repeats itself
+
 ## 1.3.0
 
 ### Added

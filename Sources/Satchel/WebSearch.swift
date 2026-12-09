@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Free web access with no account and no API key: DuckDuckGo first, Wikipedia as a back-up.
@@ -37,6 +38,16 @@ enum WebSearch {
         let phrases = ["search the web", "search online", "search the internet", "look it up", "look that up", "look this up",
                        "google ", "search for", "look up ", "check online", "on the internet", "on the web", "web search", "find out online"]
         return phrases.contains { lowered.contains($0) }
+    }
+
+    /// "Write a Python function that ..." and similar: self-contained code requests do not need the web.
+    static func isPlainCodingTask(_ text: String) -> Bool {
+        let lowered = text.lowercased()
+        if looksTimeSensitive(lowered) { return false }
+        if lowered.contains("```") { return true }
+        let things = ["function", "script", "program", "class", "method", "regex", "regular expression", "sql query", "loop", "algorithm", "snippet", "unit test", "code"]
+        let verbs = ["write", "create", "make", "build", "implement", "fix", "debug", "refactor", "convert", "explain this", "review"]
+        return verbs.contains { lowered.contains($0) } && things.contains { lowered.contains($0) }
     }
 
     static func looksTimeSensitive(_ text: String) -> Bool {
