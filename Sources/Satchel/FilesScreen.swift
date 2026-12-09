@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 struct FilesScreen: View {

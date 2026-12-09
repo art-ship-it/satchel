@@ -6,7 +6,8 @@
 //                                   {"event":"done","id":"1","path":"..."}  {"event":"error","id":"1","text":"..."}
 // Arguments: --model <Bonsai folder>  --mode low|high  [--once]
 //   low  : for 8 GB Macs. The text encoder is freed before the picture is made, everything is unloaded afterwards,
-//          and the picture is decoded in small tiles.
+//          and the picture is decoded in one go unless the request asks for "tiling":"careful" (small overlapping tiles,
+//          which use less memory).
 //   high : for 16 GB and more. Everything stays loaded between pictures.
 
 import Foundation
@@ -68,6 +69,8 @@ struct Request {
     let steps: Int
     let seed: UInt64?
     let out: String
+    /// "off": the whole picture is decoded in one go (no seams). "careful": decoded in overlapping tiles, which needs less memory but can leave faint seams.
+    let tiling: String
 }
 
 func parse(_ line: String) -> Request? {
@@ -85,7 +88,8 @@ func parse(_ line: String) -> Request? {
     let seed: UInt64? = (object["seed"] as? NSNumber).map { $0.uint64Value }
     return Request(id: (object["id"] as? String) ?? "", prompt: prompt,
                    width: snap(number("width", limit)), height: snap(number("height", limit)),
-                   steps: max(1, min(8, number("steps", 4))), seed: seed, out: out)
+                   steps: max(1, min(8, number("steps", 4))), seed: seed, out: out,
+                   tiling: (object["tiling"] as? String) == "careful" ? "careful" : "off")
 }
 
 func writePNG(_ image: CGImage, to path: String) throws {
@@ -109,12 +113,16 @@ let pipeline = Flux2Pipeline(
     bonsaiDirectory: modelURL
 )
 pipeline.keepTextEncoderLoaded = (mode == "high")
-pipeline.vaeTiling = (mode == "high") ? nil : VAETilingConfig(tileSize: 32, tileOverlap: 4, minTileThreshold: 64)
+pipeline.vaeTiling = VAETilingConfig.disabled
 
 emit(["event": "ready"])
 
 func run(_ request: Request) async {
     emit(["event": "loading", "id": request.id, "text": "Starting the picture model…"])
+    // Tiles of 48 (384 px) overlapping by 16 (128 px): bigger than before, so the joins are much less visible.
+    pipeline.vaeTiling = request.tiling == "careful"
+        ? VAETilingConfig(tileSize: 48, tileOverlap: 16, minTileThreshold: 64)
+        : VAETilingConfig.disabled
     do {
         let image = try await pipeline.generateTextToImage(
             prompt: request.prompt,

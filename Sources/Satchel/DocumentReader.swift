@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Removes emoji so the assistant's replies stay plain, whatever the model tries to do.

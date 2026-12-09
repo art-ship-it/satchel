@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 /// Lets notifications appear even while Satchel is the front app, and brings it forward when clicked.

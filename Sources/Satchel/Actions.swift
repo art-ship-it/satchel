@@ -12,6 +12,7 @@ import UserNotifications
 import EventKit
 import ApplicationServices
 import CryptoKit
+import Network
 import UniformTypeIdentifiers
 
 enum SummaryIntent {
@@ -28,7 +29,7 @@ enum SummaryIntent {
     }
 
     /// Put in front of the page text so the answer is a short, sourced summary.
-    static let instruction = "TASK\nThe user asked for a summary. Start with one sentence saying what the subject is. Then give 4 to 7 short bullet points with the key facts, numbers and conclusions. Cite sources like [1]. Use only the pages below and do not add background from memory. If a page could not be read, say so instead of guessing. Keep it brief.\n\n"
+    static let instruction = "TASK\nThe user asked for a summary. Start with one sentence saying what the subject is. Then give 4 to 7 short bullet points with the key facts, numbers and conclusions. Cite sources like [1]. Use only the pages below and do not add background from memory. If a page could not be read, say so instead of guessing. Keep it brief, and stop after the last bullet: do not add a closing remark about details that were or were not found.\n\n"
 
     private static func capture(_ pattern: String, in text: String) -> String? {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
