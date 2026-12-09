@@ -82,6 +82,7 @@ final class FeatureTests: XCTestCase {
 
     // MARK: instructions and shortcuts
 
+    @MainActor
     func testReplyStyleAndSlashShortcuts() {
         XCTAssertNil(AppModel.replyStyleInstruction("Balanced"))
         XCTAssertTrue(AppModel.replyStyleInstruction("Short")?.contains("short") == true)
