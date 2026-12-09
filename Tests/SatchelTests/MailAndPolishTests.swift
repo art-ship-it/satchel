@@ -123,6 +123,7 @@ final class MailAndPolishTests: XCTestCase {
         XCTAssertEqual(String(ReleaseNotesParser.inline("**Connections** for `GitHub`").characters), "Connections for GitHub")
     }
 
+    @MainActor
     func testAutomaticTitles() {
         XCTAssertEqual(AppModel.automaticTitle(from: "/summarize https://example.com"), "Summary: https://example.com")
         XCTAssertEqual(AppModel.automaticTitle(from: "/image a red boat"), "Picture: a red boat")
