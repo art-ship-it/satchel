@@ -15,6 +15,30 @@ import CryptoKit
 import Network
 import UniformTypeIdentifiers
 
+/// A small gauge under the message box showing how much of the model's memory this chat is using.
+struct ChatMemoryMeter: View {
+    @EnvironmentObject var app: AppModel
+
+    var body: some View {
+        let use = app.chatMemoryUse
+        let percent = Int((use.fraction * 100).rounded())
+        let tint: Color = use.fraction >= 0.9 ? .red : (use.fraction >= 0.7 ? .orange : Brand.muted)
+        HStack(spacing: 5) {
+            ZStack(alignment: .leading) {
+                Capsule().fill(Brand.muted.opacity(0.25))
+                GeometryReader { geometry in
+                    Capsule().fill(tint).frame(width: max(3, geometry.size.width * use.fraction))
+                }
+            }
+            .frame(width: 46, height: 4)
+            Text("\(percent)%").font(.system(size: 9)).foregroundStyle(tint)
+        }
+        .help("Chat memory: about \(percent)% is in use (roughly \(use.used) of \(app.contextTokens) tokens). When it fills up, older messages are summarised or left out of replies. A larger context size in Settings keeps more.")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Chat memory, about \(percent) percent in use")
+    }
+}
+
 struct ChatScreen: View {
 
     @State private var dropTargeted = false
@@ -223,9 +247,13 @@ struct ChatScreen: View {
                         .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,5)
                 }
 
-                Text("Satchel can make mistakes. Check important information.")
-
-                    .font(.system(size: 9)).foregroundStyle(Brand.muted)
+                ZStack {
+                    Text("Satchel can make mistakes. Check important information.")
+                        .font(.system(size: 9)).foregroundStyle(Brand.muted)
+                    if !app.messages.isEmpty {
+                        HStack { Spacer(); ChatMemoryMeter() }
+                    }
+                }
 
             }
 

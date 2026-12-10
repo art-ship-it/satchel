@@ -10,6 +10,8 @@
 - Regenerate the last reply, or edit and resend your last question (right-click it). Offered for plain typed questions, not for ones with attachments
 - Press Command K to jump to any chat by typing part of its name or of something said in it
 - Slash shortcuts in the message box: /recap, /todo, /simpler, /shorter, /longer and /continue
+- A memory meter beside the message box shows how full the model's memory is for the chat you are in (it turns orange, then red, as it fills). When a chat gets long, older messages are summarised automatically, and the meter shows how much room is left
+- Share a chat without any server. Right-click a chat and choose Share as web page to save it as a single file that opens in any browser, offline, with no scripts. Or choose Copy share link: the whole chat is packed into the link itself, and the viewer page on the Satchel site reads it in your browser. Nothing is uploaded anywhere. Very long chats are too big for a link, so Satchel says so and offers the web page file instead
 - Back up now (Settings > Storage and privacy): copies your chats, memory and settings into a new dated folder you choose. Passwords and keys from Connections are left out
 
 ## 1.4.0

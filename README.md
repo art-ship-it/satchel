@@ -258,6 +258,8 @@ It is new and has not been tried against every kind of document, repository or m
 - **Regenerate or edit.** Right-click the last reply to regenerate it, or your last question to edit and resend it.
 - **Command K** opens a quick switcher for your chats.
 - **Slash shortcuts.** Type `/recap`, `/todo`, `/simpler`, `/shorter`, `/longer` or `/continue` and press Return.
+- **Memory meter.** The small gauge beside the message box shows how much of the model's memory the current chat uses.
+- **Share a chat.** Right-click a chat and choose **Share as web page…** to save a single `.html` file anyone can open in a browser (it works offline and contains no scripts), or **Copy share link** for a link that opens the chat in the [viewer page](https://art-ship-it.github.io/satchel/chat.html). Satchel does not run a server: the chat is carried inside the link after the `#`, which browsers never send to the website, and the viewer page is not allowed to make network connections. Be aware that the link *is* the chat, so anyone you give it to can read it, and the app you paste it into (a messaging app, say) will see it. Long chats are too big for a link; use the web page file for those. If you would rather not share the whole chat, use **Copy chat** and paste only what you want.
 - **Back up** your chats, memory and settings to a folder you choose from **Settings → Storage and privacy**.
 
 ## Summaries

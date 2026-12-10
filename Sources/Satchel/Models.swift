@@ -276,6 +276,229 @@ enum MemoryImport {
     }
 }
 
+/// A small, careful Markdown to HTML converter for shared chats. Everything is escaped first, so a message can never add
+/// markup, scripts or attributes to the page. Only http and https links are made clickable.
+enum MarkdownHTML {
+    static func escape(_ text: String) -> String {
+        var result = ""
+        for character in text {
+            switch character {
+            case "&": result += "&amp;"
+            case "<": result += "&lt;"
+            case ">": result += "&gt;"
+            case "\"": result += "&quot;"
+            case "'": result += "&#39;"
+            default: result.append(character)
+            }
+        }
+        return result
+    }
+
+    private static func substitute(_ pattern: String, _ template: String, in text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: template)
+    }
+
+    /// Bold, italics, `code` and links inside one line.
+    static func inline(_ raw: String) -> String {
+        var text = escape(raw.replacingOccurrences(of: "\u{0}", with: ""))
+        // Code spans are set aside first so nothing inside them is changed.
+        var codes: [String] = []
+        if let regex = try? NSRegularExpression(pattern: "`([^`]+)`") {
+            let source = text as NSString
+            var rebuilt = ""
+            var cursor = 0
+            for match in regex.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+                rebuilt += source.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+                codes.append(source.substring(with: match.range(at: 1)))
+                rebuilt += "\u{0}\(codes.count - 1)\u{0}"
+                cursor = match.range.location + match.range.length
+            }
+            rebuilt += source.substring(from: cursor)
+            text = rebuilt
+        }
+        text = substitute("\\*\\*([^*]+)\\*\\*", "<strong>$1</strong>", in: text)
+        text = substitute("(?<![*\\w])\\*([^*\\s][^*]*)\\*(?![*\\w])", "<em>$1</em>", in: text)
+        text = substitute("\\[([^\\]]+)\\]\\((https?://[^\\s)]+)\\)", "<a href=\"$2\" rel=\"noopener noreferrer\">$1</a>", in: text)
+        for (index, code) in codes.enumerated() { text = text.replacingOccurrences(of: "\u{0}\(index)\u{0}", with: "<code>\(code)</code>") }
+        return text
+    }
+
+    static func render(_ markdown: String) -> String {
+        let lines = markdown.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        var out = ""
+        var paragraph: [String] = []
+        var listTag: String?
+        var tableLines: [String] = []
+        var inCode = false
+        var code: [String] = []
+
+        func flushParagraph() {
+            if !paragraph.isEmpty { out += "<p>" + paragraph.map(inline).joined(separator: "<br>") + "</p>\n"; paragraph = [] }
+        }
+        func closeList() {
+            if let tag = listTag { out += "</\(tag)>\n"; listTag = nil }
+        }
+        func flushTable() {
+            if !tableLines.isEmpty { out += "<pre class=\"table\">" + escape(tableLines.joined(separator: "\n")) + "</pre>\n"; tableLines = [] }
+        }
+        func startList(_ tag: String) {
+            if listTag != tag { closeList(); out += "<\(tag)>\n"; listTag = tag }
+        }
+        func flushAll() { flushParagraph(); closeList(); flushTable() }
+
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if inCode {
+                if trimmed.hasPrefix("```") {
+                    out += "<pre><code>" + escape(code.joined(separator: "\n")) + "</code></pre>\n"
+                    inCode = false
+                    code = []
+                } else {
+                    code.append(line)
+                }
+                continue
+            }
+            if trimmed.hasPrefix("```") { flushAll(); inCode = true; continue }
+            if trimmed.isEmpty { flushAll(); continue }
+            if trimmed.hasPrefix("|") { flushParagraph(); closeList(); tableLines.append(line); continue }
+            flushTable()
+            if trimmed.hasPrefix("#") {
+                let hashes = trimmed.prefix(while: { $0 == "#" }).count
+                let rest = trimmed.dropFirst(hashes)
+                if hashes <= 6, rest.hasPrefix(" ") {
+                    flushParagraph(); closeList()
+                    let level = min(hashes + 2, 6)
+                    out += "<h\(level)>" + inline(rest.trimmingCharacters(in: .whitespaces)) + "</h\(level)>\n"
+                    continue
+                }
+            }
+            if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("• ") {
+                flushParagraph(); startList("ul")
+                out += "<li>" + inline(String(trimmed.dropFirst(2))) + "</li>\n"
+                continue
+            }
+            if let dot = trimmed.firstIndex(where: { $0 == "." || $0 == ")" }), dot != trimmed.startIndex,
+               trimmed[trimmed.startIndex..<dot].allSatisfy({ $0.isNumber }), trimmed[trimmed.index(after: dot)...].hasPrefix(" ") {
+                flushParagraph(); startList("ol")
+                out += "<li>" + inline(trimmed[trimmed.index(after: dot)...].trimmingCharacters(in: .whitespaces)) + "</li>\n"
+                continue
+            }
+            if trimmed.hasPrefix(">") {
+                flushParagraph(); closeList()
+                out += "<blockquote>" + inline(String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)) + "</blockquote>\n"
+                continue
+            }
+            closeList()
+            paragraph.append(trimmed)
+        }
+        if inCode { out += "<pre><code>" + escape(code.joined(separator: "\n")) + "</code></pre>\n" }
+        flushAll()
+        return out
+    }
+}
+
+/// Sharing a chat without a server: a single web page file, or a link that carries the chat inside the address itself.
+enum ChatShare {
+    /// The page that opens a shared link. Everything after the # in a link stays in the browser and is never sent to the site.
+    static let viewerAddress = "https://art-ship-it.github.io/satchel/chat.html"
+    /// Links longer than this are refused, because many apps cut long links short.
+    static let maxLinkLength = 60_000
+
+    struct Line: Equatable {
+        let role: String   // "u" for you, "a" for the assistant
+        let text: String
+    }
+
+    static func lines(_ chat: Conversation) -> [Line] {
+        var result: [Line] = []
+        for message in chat.messages where message.role == "user" || message.role == "assistant" {
+            var body = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let attachments = message.attachments, !attachments.isEmpty {
+                body += (body.isEmpty ? "" : "\n\n") + "(Attached: " + attachments.map { $0.name }.joined(separator: ", ") + ")"
+            }
+            if !body.isEmpty { result.append(Line(role: message.role == "user" ? "u" : "a", text: body)) }
+        }
+        return result
+    }
+
+    /// The chat as a complete web page. It has no scripts, loads nothing from the internet and works offline.
+    static func html(_ chat: Conversation) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        var rows = ""
+        for line in lines(chat) {
+            let who = line.role == "u" ? "You" : "Assistant"
+            rows += "<section class=\"turn \(line.role == "u" ? "you" : "ai")\"><div class=\"who\">\(who)</div><div class=\"body\">\(MarkdownHTML.render(line.text))</div></section>\n"
+        }
+        let title = MarkdownHTML.escape(chat.title)
+        return """
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+        <title>\(title)</title>
+        <style>
+        :root{color-scheme:light dark;--bg:#EEF1F5;--card:#FFFFFF;--ink:#131C2E;--soft:#4A5568;--orange:#F26A1B;--line:#D7DDE6;--code:#F3F5F8}
+        @media (prefers-color-scheme:dark){:root{--bg:#161B26;--card:#1F2633;--ink:#EDF0F5;--soft:#A7B0C0;--line:#2D3646;--code:#171C27}}
+        *{box-sizing:border-box}
+        body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Charter,Georgia,serif}
+        main{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+        h1{font:600 26px/1.25 "Avenir Next",system-ui,sans-serif;margin:0 0 4px}
+        .date{color:var(--soft);font:14px system-ui,sans-serif;margin:0 0 28px}
+        .turn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 0 14px}
+        .turn.you{border-left:4px solid var(--orange)}
+        .who{font:600 12px system-ui,sans-serif;letter-spacing:.04em;color:var(--soft);margin-bottom:6px}
+        .body p{margin:.5em 0}.body h3,.body h4,.body h5,.body h6{font-family:system-ui,sans-serif;margin:1em 0 .3em}
+        .body ul,.body ol{padding-left:1.4em}
+        .body blockquote{margin:.6em 0;padding-left:12px;border-left:3px solid var(--line);color:var(--soft)}
+        code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:5px}
+        pre{background:var(--code);border-radius:10px;padding:12px 14px;overflow:auto}
+        pre code{background:none;padding:0}
+        a{color:var(--orange)}
+        footer{margin-top:30px;color:var(--soft);font:13px system-ui,sans-serif}
+        @media print{body{background:#fff}.turn{break-inside:avoid}}
+        </style>
+        </head>
+        <body>
+        <main>
+        <h1>\(title)</h1>
+        <p class="date">\(MarkdownHTML.escape(formatter.string(from: chat.updated)))</p>
+        \(rows)<footer>Shared from <a href="https://art-ship-it.github.io/satchel/" rel="noopener noreferrer">Satchel</a>, a private AI assistant that runs on your Mac. This page is a plain file: it contains no scripts and loads nothing from the internet.</footer>
+        </main>
+        </body>
+        </html>
+        """
+    }
+
+    /// The chat as small JSON: {"v":1,"t":title,"d":date,"m":[["u","text"],["a","text"]]}.
+    static func payload(_ chat: Conversation) -> Data? {
+        let formatter = ISO8601DateFormatter()
+        let object: [String: Any] = [
+            "v": 1,
+            "t": chat.title,
+            "d": formatter.string(from: chat.updated),
+            "m": lines(chat).map { [$0.role, $0.text] }
+        ]
+        return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    }
+
+    static func base64URL(_ data: Data) -> String {
+        data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    /// A link that holds the whole chat after the #. Nil when the chat is too long to fit in a link.
+    static func link(_ chat: Conversation) -> String? {
+        guard let json = payload(chat), let packed = try? (json as NSData).compressed(using: .zlib) as Data else { return nil }
+        let link = viewerAddress + "#v1." + base64URL(packed)
+        return link.count <= maxLinkLength ? link : nil
+    }
+}
+
 /// Short commands typed in the message box that expand into a full request, such as /recap.
 enum SlashShortcuts {
     static let all: [(command: String, meaning: String, prompt: String)] = [

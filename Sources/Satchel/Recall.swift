@@ -20,6 +20,13 @@ enum ContextBudget {
     /// A cautious estimate of how many tokens a text takes: about three bytes per token. It over-counts ordinary English a little, which is the safe direction.
     static func estimateTokens(_ text: String) -> Int { (text.utf8.count + 2) / 3 }
 
+    /// How much of the model's memory a chat is using: the estimated tokens, and that as a fraction from 0 to 1.
+    /// `overheadTokens` stands for the standing instructions, memories and tool descriptions that go with every reply.
+    static func usage(messageTokens: Int, summaryTokens: Int, overheadTokens: Int = 1500, contextTokens: Int) -> (used: Int, fraction: Double) {
+        let used = max(0, messageTokens) + max(0, summaryTokens) + max(0, overheadTokens)
+        return (used, min(1, Double(used) / Double(max(contextTokens, 1))))
+    }
+
     /// Decides which messages fit. `messageTokens` runs oldest to newest. The newest message is always kept.
     /// `keepFrom` is the index of the oldest message that fits. If even the newest message is too big on its own,
     /// `newestLimit` says how many tokens of it can be kept.

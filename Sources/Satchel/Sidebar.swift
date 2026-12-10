@@ -264,6 +264,8 @@ struct Sidebar: View {
                                         Button("Duplicate") { app.duplicateChat(item.id) }
                                         Button("Copy chat") { app.copyChat(item.id) }
                                         Button("Export as Markdown…") { app.exportChat(item.id) }
+                                        Button("Share as web page…") { app.shareChatAsPage(item.id) }
+                                        Button("Copy share link") { app.copyShareLink(item.id) }
                                         Divider()
                                         Button("Delete", role: .destructive) { app.deleteConversation(item) }
                                     }

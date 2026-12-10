@@ -2274,6 +2274,59 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// An estimate of how full this chat's memory is. Messages already folded into the summary count only as the summary.
+    var chatMemoryUse: (used: Int, fraction: Double) {
+        let chat = conversations.first(where: { $0.id == selectedID })
+        let skipped = min(chat?.summarisedCount ?? 0, messages.count)
+        let live = Array(messages.dropFirst(skipped))
+        let newest = live.last?.id
+        var messageTokens = 0
+        for message in live {
+            let extra = message.id == newest ? (message.hiddenContext ?? "") : String((message.hiddenContext ?? "").prefix(3000))
+            messageTokens += ContextBudget.estimateTokens(message.content + extra) + 6
+        }
+        return ContextBudget.usage(messageTokens: messageTokens, summaryTokens: ContextBudget.estimateTokens(chat?.summary ?? ""), contextTokens: contextTokens)
+    }
+
+    private func confirmShare(_ what: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Share this whole chat?"
+        alert.informativeText = what
+        alert.addButton(withTitle: "Continue")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Saves the chat as one web page file that opens in any browser, with no scripts and no connection needed.
+    func shareChatAsPage(_ id: UUID) {
+        guard let item = conversations.first(where: { $0.id == id }) else { return }
+        guard confirmShare("The web page contains every message in this chat. Anyone who gets the file can read all of it. Attached files are listed by name only.") else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = ChatExport.fileName(for: item).replacingOccurrences(of: ".md", with: ".html")
+        panel.canCreateDirectories = true
+        panel.message = "Save this chat as a web page."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try ChatShare.html(item).write(to: url, atomically: true, encoding: .utf8)
+            status = "Web page saved"
+        } catch {
+            status = "Could not save: \(error.localizedDescription)"
+        }
+    }
+
+    /// Copies a link that carries the chat inside the address. Nothing is uploaded by this app.
+    func copyShareLink(_ id: UUID) {
+        guard let item = conversations.first(where: { $0.id == id }) else { return }
+        guard let link = ChatShare.link(item) else {
+            status = "This chat is too long for a link. Share it as a web page instead."
+            return
+        }
+        guard confirmShare("The link holds the whole chat inside the address, so anyone who has the link can read all of it. Satchel does not upload it anywhere, but the apps you paste the link into will see it.") else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(link, forType: .string)
+        status = "Share link copied"
+    }
+
     /// True when the last question was plain typed text, so it can be asked again or edited.
     var canRedoLastExchange: Bool {
         guard !isSending, sendTask == nil, let last = messages.last(where: { $0.role == "user" }) else { return false }
