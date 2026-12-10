@@ -15,6 +15,30 @@ import CryptoKit
 import Network
 import UniformTypeIdentifiers
 
+/// Settings box for the instructions Satchel follows in every chat.
+struct StandingInstructionsEditor: View {
+    @EnvironmentObject var app: AppModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Standing instructions").font(.system(size: 12, weight: .semibold)).foregroundStyle(Brand.text)
+            TextEditor(text: $app.customInstructions)
+                .focused($focused)
+                .font(.system(size: 12))
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 92)
+                .background(Brand.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Brand.border))
+                .onChange(of: focused) { _, isFocused in if !isFocused { app.saveSettings() } }
+                .onDisappear { app.saveSettings() }
+            Text("Anything you want followed in every chat, for example \"Explain things simply\" or \"Always give code in Python\". The first 1,500 characters are used. They never override the rules about honesty or asking before actions.")
+                .font(.system(size: 10)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct ActionHistoryView: View {
     @EnvironmentObject var app: AppModel
     @State private var open = false
@@ -245,6 +269,15 @@ struct SettingsScreen: View {
                         .onChange(of:app.autoTitles) { _, _ in app.saveSettings() }
                     Text("After the first answer, the same local model gives the chat a short name. A chat you rename yourself is never changed.")
                         .font(.system(size:10)).foregroundStyle(Brand.muted)
+                    Text("Reply length").font(.system(size:12,weight:.semibold)).foregroundStyle(Brand.text)
+                    Picker("Reply length", selection: $app.replyStyle) {
+                        Text("Short").tag("Short")
+                        Text("Balanced").tag("Balanced")
+                        Text("Detailed").tag("Detailed")
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                    .onChange(of: app.replyStyle) { _, _ in app.saveSettings() }
+                    StandingInstructionsEditor()
                     Toggle("Send a Mac notification when a response is finished",isOn:$app.notifyOnFinish).tint(Brand.accent)
                         .onChange(of:app.notifyOnFinish) { _, _ in app.saveSettings() }
                     Toggle("Only when Satchel is not the front app",isOn:$app.notifyOnlyInBackground).tint(Brand.accent)
@@ -357,6 +390,9 @@ struct SettingsScreen: View {
                 }
                 section("CONNECTIONS",subtitle:"Optional links to GitHub and to Google Docs, Sheets and Slides. Off until you switch them on.") {
                     ConnectionsSettingsBlock()
+                }
+                section("BACKUP",subtitle:"Keep a copy of your chats, memory and settings somewhere safe.") {
+                    BackupSettingsBlock()
                 }
                 section("MAIL",subtitle:"Choose how Satchel reads your email. Off until an Action asks for it, and always read-only.") {
                     MailSettingsBlock()

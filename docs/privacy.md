@@ -23,6 +23,7 @@
 | Google files shared by link, **only if you switch it on and give a link** | docs.google.com | The link's file ID. No sign-in and no cookies are sent |
 | Google full access, **only if you deploy your own script and ask for a file** | script.google.com (your own script, in your own Google account) | What you asked for (a file ID, the text to add or change) and your secret key. Satchel never sees your Google password |
 | Mail with an app-specific password, **only if you choose it and ask Satchel to read mail** | Your mail provider's IMAP server (for example imap.mail.me.com or imap.gmail.com), over an encrypted connection | Your username and app password, then requests to list and read messages. The inbox is opened read-only. Mail is read on this Mac and not sent anywhere else, except to the model on this Mac |
+| Opening a share link, **only when someone opens a link you copied** | art-ship-it.github.io (the Satchel site) | A normal request for the viewer page. The chat is in the part of the link after the `#`, which the browser keeps to itself, and the page is blocked from making any network connection. Whoever you give the link to can read the chat, and so can the app you paste it into |
 | Updates, **only if you press Check or switch the check on** | GitHub | A request for the latest release. Nothing about you |
 
 With Web access set to **Off** (the default) Satchel does not search the web by itself. The one exception is a `/summarize` you type yourself.

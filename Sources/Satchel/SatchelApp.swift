@@ -91,6 +91,13 @@ struct MainView: View {
 
         .preferredColorScheme(Brand.isDark ? .dark : .light)
         .onAppear { GlobalQuickAccess.shared.install(app: app) }
+        .sheet(isPresented: $app.showSwitcher) { ChatSwitcherSheet().environmentObject(app) }
+        .background {
+            // Command K opens the chat switcher.
+            Button("Switch chat") { app.showSwitcher = true }
+                .keyboardShortcut("k", modifiers: .command)
+                .opacity(0).frame(width: 0, height: 0).allowsHitTesting(false).accessibilityHidden(true)
+        }
 
     }
 

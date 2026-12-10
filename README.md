@@ -250,6 +250,18 @@ How it stays safe: the script lives in your account and you can read all of it. 
 
 It is new and has not been tried against every kind of document, repository or mailbox, so tell me what you see in [Issues](../../issues).
 
+## More ways to work
+
+- **Bring your memories over.** In **Memory**, press **Import…**. Copy the ready-made question into ChatGPT, Claude, Gemini or another assistant, paste its answer back (or choose a file), and tick what you want to keep. Nothing is saved until you press Import, and nothing leaves your Mac. **Export…** saves your memories as a Markdown file.
+- **Standing instructions.** In **Settings → Chat**, tell Satchel how you like answers once, and choose Short, Balanced or Detailed replies.
+- **Pin, duplicate, copy and export chats.** Right-click a chat in the sidebar.
+- **Regenerate or edit.** Right-click the last reply to regenerate it, or your last question to edit and resend it.
+- **Command K** opens a quick switcher for your chats.
+- **Slash shortcuts.** Type `/recap`, `/todo`, `/simpler`, `/shorter`, `/longer` or `/continue` and press Return.
+- **Memory meter.** The small gauge beside the message box shows how much of the model's memory the current chat uses.
+- **Share a chat.** Right-click a chat and choose **Share as web page…** to save a single `.html` file anyone can open in a browser (it works offline and contains no scripts), or **Copy share link** for a link that opens the chat in the [viewer page](https://art-ship-it.github.io/satchel/chat.html). Satchel does not run a server: the chat is carried inside the link after the `#`, which browsers never send to the website, and the viewer page is not allowed to make network connections. Be aware that the link *is* the chat, so anyone you give it to can read it, and the app you paste it into (a messaging app, say) will see it. Long chats are too big for a link; use the web page file for those. If you would rather not share the whole chat, use **Copy chat** and paste only what you want.
+- **Back up** your chats, memory and settings to a folder you choose from **Settings → Storage and privacy**.
+
 ## Summaries
 
 Type `/summarize https://example.com/article` for a short summary of a page, or `/summarize solar panels in the UK` to summarise what the web says about a topic. You can also paste a link and say "summarise this". It works even when web search is off, because you asked for it: only that link or those search words leave your Mac. The summary lists its sources so you can check them. The same works from a Satchel folder on a drive or on the Mac itself.
