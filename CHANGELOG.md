@@ -12,6 +12,9 @@
   - Todoist: list your open tasks, add tasks and tick them off
   - Your own connectors: give Satchel the address and token of any web service (Home Assistant on your own network, for example). It reads freely. Sending a change is off until you allow it for that connector, and then asks every time. A path can never point at another website
 - Satchel never deletes reminders, notes, pages, tasks or files with these connections
+- A new working indicator: three dots turn as a triangle, slide into a line with one dot lit at a time, then fold back. It replaces the spinning wheel when Satchel is thinking, in Quick Ask and while a document is read. With Reduce Motion on it stays still. Under it, a dashed line shows Satchel is busy, and once there is more than one step, "steps" opens a list of what has been done so far in the reply
+- Dictation has its own bar: a cancel button that throws away what was dictated, a row of dots that grow into bars with your voice, a stop button that keeps the words, and a send button
+- If dictation stops before every word was caught, a notice says so, so you can check the message and dictate what is missing
 
 ### Changed
 - Settings > Connections explains each connection in plain words, and the connection tokens are kept in a separate private file that is never part of a backup

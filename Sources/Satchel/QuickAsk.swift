@@ -98,7 +98,7 @@ struct QuickAskView: View {
             .overlay(RoundedRectangle(cornerRadius:12).stroke(Brand.border,lineWidth:1))
             if app.quickBusy {
                 HStack(spacing:8) {
-                    ProgressView().controlSize(.small).tint(Brand.accent)
+                    WorkingDots(size: 16)
                     Text("Thinking locally…").font(.system(size:10)).foregroundStyle(Brand.muted)
                     Spacer()
                     Button("Stop") { app.quickStop() }.buttonStyle(.plain).font(.system(size:10,weight:.semibold)).foregroundStyle(Brand.accent)

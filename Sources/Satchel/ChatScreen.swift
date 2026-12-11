@@ -100,15 +100,23 @@ struct ChatScreen: View {
                         }
                         if app.isSending {
 
-                            HStack {
+                            VStack(alignment: .leading, spacing: 8) {
 
-                                ProgressView().controlSize(.small).tint(Brand.accent)
+                                HStack(spacing: 10) {
 
-                                Text(app.thinkingLabel).font(.system(size: 12, weight: .medium)).foregroundStyle(Brand.green).lineLimit(2)
+                                    WorkingDots(size: 20)
 
-                                Spacer()
+                                    Text(app.thinkingLabel).font(.system(size: 12, weight: .medium)).foregroundStyle(Brand.green).lineLimit(2)
 
-                                Button("Stop") { app.stopSending() }.buttonStyle(.bordered).controlSize(.small).help("Stop this reply and any action in progress")
+                                    Spacer()
+
+                                    Button("Stop") { app.stopSending() }.buttonStyle(.bordered).controlSize(.small).help("Stop this reply and any action in progress")
+
+                                }
+
+                                WorkingLine()
+
+                                if app.thinkingSteps.count > 1 { ThinkingSteps(steps: app.thinkingSteps) }
 
                             }.padding(.horizontal, 30)
 
@@ -193,7 +201,14 @@ struct ChatScreen: View {
                 .padding(.horizontal, 26).padding(.vertical, 6)
             }
             VStack(spacing: 9) {
+                if !app.dictationNotice.isEmpty { DictationToast() }
 
+                if app.isListening {
+                    DictationBar()
+                        .padding(.horizontal, 13).padding(.vertical, 9)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Brand.gold.opacity(0.38), lineWidth: 1))
+                } else {
                 HStack(spacing: 10) {
 
                     Button { app.attachFile() } label: {
@@ -243,7 +258,8 @@ struct ChatScreen: View {
 
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
                 .overlay(RoundedRectangle(cornerRadius: 13).stroke(Brand.gold.opacity(0.38), lineWidth: 1))
-                if !app.speechInputStatus.isEmpty {
+                }
+                if !app.speechInputStatus.isEmpty && !app.isListening {
                     Text(app.speechInputStatus).font(.system(size:10)).foregroundStyle(Brand.muted)
                         .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,5)
                 }
