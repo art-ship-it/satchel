@@ -123,7 +123,7 @@ For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose 
   <tr>
     <td width="50%" valign="top">
       <h3>💬 Chat</h3>
-      Saved, searchable, renamable conversations. <b>Talk</b> mode for everyday questions and <b>Code</b> mode with a code panel and colour-highlighted code. Replies appear <b>word by word</b> as they are written, and long chats are trimmed sensibly to fit the model.
+      Saved, searchable conversations that Satchel names for you (you can rename them, pin them and share them). <b>Talk</b> mode for everyday questions and <b>Code</b> mode with a code panel and colour-highlighted code. Replies appear <b>word by word</b> as they are written, and long chats are trimmed sensibly to fit the model.
     </td>
     <td width="50%" valign="top">
       <h3>🧠 Memory</h3>
@@ -137,7 +137,7 @@ For a drive, use **APFS** or **Mac OS Extended**. exFAT and FAT drives can lose 
     </td>
     <td valign="top">
       <h3>🎙 Voice</h3>
-      Dictate in your own language with the microphone. Have replies read aloud with the standard Mac voice or an optional natural offline voice (Kokoro) with speed and pitch controls.
+      Dictate with the microphone: a bar shows your voice level, with buttons to cancel, stop or send. Have replies read aloud with the standard Mac voice or an optional natural offline voice (Kokoro) with speed and pitch controls.
     </td>
   </tr>
   <tr>
@@ -206,7 +206,7 @@ An assistant that can touch your files and run commands has to earn trust. Satch
 
 ## Updating
 
-Open **Settings > Storage and privacy > Updates** and press **Check for updates**. If there is a newer version, Satchel shows what changed and offers **Update now**. It downloads the new version, checks it against the checksum published with the release, keeps a copy of the old app in your Satchel Data folder under *Backups*, swaps the app and opens it again. Your chats, memory and settings are not touched.
+Open **Settings > Updates** and press **Check for updates**. If there is a newer version, Satchel shows what changed and offers **Update now**. It downloads the new version, checks it against the checksum published with the release, keeps a copy of the old app in your Satchel Data folder under *Backups*, swaps the app and opens it again. Your chats, memory and settings are not touched.
 
 - Satchel never checks by itself unless you switch on **Check for updates when Satchel opens**.
 - After an update, a **What's new** window appears once. You can open it again from the same settings page.
@@ -217,7 +217,7 @@ Open **Settings > Storage and privacy > Updates** and press **Check for updates*
 
 - Chats, memory, documents and models are stored **only** in the Satchel Data folder you chose.
 - Satchel has **no account, no tracking and no cloud AI**. The model runs on your Mac.
-- The internet is used only to download the engine and models during setup (from GitHub and the Ollama model library), to install the optional voice, to run web search **if you switch it on**, and to look for updates **if you press Check for updates or switch the automatic check on** (off by default; it contacts github.com and sends nothing about you).
+- The internet is used only to download the engine and models during setup (from GitHub and the Ollama model library), to install the optional voice, to run web search **if you switch it on**, to reach the services you connect (GitHub, Google files, Notion, Todoist, your mail server or your own connectors) **only when you switch them on and ask**, and to look for updates **if you press Check for updates or switch the automatic check on** (off by default; it contacts github.com and sends nothing about you).
 - The engine Satchel starts can be reached from **this Mac only**.
 - macOS keeps some records of its own, such as recent items, permission choices and system logs. Satchel cannot remove those, so no Mac app can honestly promise to leave *no* trace.
 
@@ -266,6 +266,8 @@ It is new and has not been tried against every kind of document, repository or m
 - **Regenerate or edit.** Right-click the last reply to regenerate it, or your last question to edit and resend it.
 - **Command K** opens a quick switcher for your chats.
 - **Slash shortcuts.** Type `/recap`, `/todo`, `/simpler`, `/shorter`, `/longer` or `/continue` and press Return.
+- **Working indicator.** While Satchel thinks, three dots turn as a triangle, slide into a line and fold back, with a dashed line under them. Once a reply has several steps, **steps** opens a list of what has been done so far. With Reduce Motion on, the dots stay still.
+- **Dictation bar.** While you dictate, the message box becomes a bar with a cancel button (drops what you dictated), a row of dots that grow into bars with your voice, a stop button (keeps the words) and a send button. If dictation stops before every word is caught, a notice tells you to check your message.
 - **Memory meter.** The small gauge beside the message box shows how much of the model's memory the current chat uses.
 - **Share a chat.** Right-click a chat and choose **Share as web page…** to save a single `.html` file anyone can open in a browser (it works offline and contains no scripts), or **Copy share link** for a link that opens the chat in the [viewer page](https://art-ship-it.github.io/satchel/chat.html). Satchel does not run a server: the chat is carried inside the link after the `#`, which browsers never send to the website, and the viewer page is not allowed to make network connections. Be aware that the link *is* the chat, so anyone you give it to can read it, and the app you paste it into (a messaging app, say) will see it. Long chats are too big for a link; use the web page file for those. If you would rather not share the whole chat, use **Copy chat** and paste only what you want.
 - **Back up** your chats, memory and settings to a folder you choose from **Settings → Storage and privacy**.
@@ -317,7 +319,7 @@ Yes. Satchel is free and open source under the MIT licence. The models it downlo
 <details>
 <summary><b>Does it need the internet?</b></summary>
 
-Only for setup, the optional features above (including the one-time picture model download), `/summarize`, GitHub and Google files if you switch those on and ask, and update checks if you switch them on. Day to day it works offline.
+Only for setup, the optional features above (including the one-time picture model download), `/summarize`, the connections you switch on (GitHub, Google files, Notion, Todoist, mail by password, your own connectors) when you ask, and update checks if you switch them on. Reminders, Contacts, Notes and a notes folder stay on your Mac. Day to day it works offline.
 </details>
 
 <details>
@@ -369,9 +371,9 @@ swift test
 
 The tests cover the parts that must never go wrong: safe saving, the action-safety rules, and memory and context trimming. They also run on every push through the **Tests** workflow.
 
-The source is a SwiftUI app in `Sources/Satchel`, split by area: chat (`AppModel`, `ChatScreen`), safety (`StorageSafety`, `ActionSafety`), memory and context (`Recall`), voice (`KokoroServer`), setup (`Setup`, `SetupView`) and more. See [docs/how-it-works.md](docs/how-it-works.md).
+The source is a SwiftUI app in `Sources/Satchel`, split by area: chat (`AppModel`, `ChatScreen`), safety (`StorageSafety`, `ActionSafety`), memory and context (`Recall`), voice (`KokoroServer`), setup (`Setup`, `SetupView`), connections (`Connections`, `Connectors`, `Mail`), backup (`Backup`), pictures (`ImageEngine`) and more. See [docs/how-it-works.md](docs/how-it-works.md).
 
-**Publishing a release:** push a tag such as `v1.1.0`. The **Release** workflow builds the app on GitHub's Macs and attaches `Satchel-arm64.zip`, its checksum and the `.dmg`.
+**Publishing a release:** draft a release on GitHub with a new tag such as `v1.6.0`, aimed at `main`. The **Release** workflow builds the app on GitHub's Macs, attaches `Satchel-arm64.zip`, its checksum and the `.dmg`, and uses the matching `## 1.6.0` section of [CHANGELOG.md](CHANGELOG.md) as the release notes.
 
 **Screenshots:** the README and the website both read from [`docs/screenshots/`](docs/screenshots). Replace a file there, keeping its name, and both update. See [docs/screenshots/README.md](docs/screenshots/README.md).
 
