@@ -270,9 +270,163 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
   html { scroll-behavior: auto; }
   .tag-wrap { animation: none; }
 }
+
+/* ------------------------------------------------------------------ drawn app previews (always match the current app) */
+.shot { container-type: inline-size; }
+.app {
+  --a-bg:#1B1511; --a-side:#261C16; --a-card:#2A201A; --a-you:#43301F; --a-line:#3C2E24; --a-text:#F4E8DA; --a-soft:#B6A491;
+  --a-acc:#EE9A52; --a-accfg:#2B1B13; --a-ok:#6CC070; --a-field:#211812;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 1.62cqw; line-height: 1.4; color: var(--a-text); background: var(--a-bg);
+  display: grid; grid-template-columns: 17em 1fr; min-height: 36em; text-align: left; letter-spacing: 0;
+  border-radius: 1em; overflow: hidden; position: relative; user-select: none;
+  box-shadow: 0 40px 80px -36px rgba(19,28,46,.6), 0 0 0 1px rgba(255,255,255,.06) inset;
+}
+.app[data-theme="light"] {
+  --a-bg:#FBF6EF; --a-side:#F3E9DD; --a-card:#FFFFFF; --a-you:#FBE6CF; --a-line:#E6D8C6; --a-text:#2B1B13; --a-soft:#7A6655;
+  --a-acc:#E8772A; --a-accfg:#FFFFFF; --a-field:#FFFFFF;
+  box-shadow: 0 40px 80px -36px rgba(19,28,46,.45), 0 0 0 1px rgba(0,0,0,.08);
+}
+.app svg.i { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.app .a-titlebar { grid-column: 1 / -1; display: flex; gap: .55em; padding: .8em 1em; background: var(--a-side); border-bottom: 1px solid var(--a-line); }
+.app .a-titlebar i { width: .85em; height: .85em; border-radius: 50%; background: #FF5F57; }
+.app .a-titlebar i:nth-child(2) { background: #FEBC2E; }
+.app .a-titlebar i:nth-child(3) { background: #28C840; }
+.a-body { grid-column: 1 / -1; display: grid; grid-template-columns: 17em 1fr; min-height: 0; }
+.a-side { background: var(--a-side); border-right: 1px solid var(--a-line); padding: 1.3em 1em; display: flex; flex-direction: column; gap: .5em; }
+.a-brand { display: flex; align-items: center; gap: .7em; margin-bottom: .8em; }
+.a-brand img { width: 2.6em; height: 2.6em; border-radius: .6em; }
+.a-brand b { display: block; font-family: Charter, Georgia, serif; font-size: 1.15em; letter-spacing: .06em; }
+.a-brand span { display: block; font-size: .62em; letter-spacing: .18em; color: var(--a-soft); }
+.a-new { background: var(--a-acc); color: var(--a-accfg); border-radius: .7em; padding: .7em; text-align: center; font-weight: 700; display: flex; gap: .4em; justify-content: center; align-items: center; margin-bottom: .6em; }
+.a-label { font-size: .62em; letter-spacing: .2em; color: var(--a-soft); font-weight: 700; margin: .9em .5em .2em; }
+.a-nav { display: flex; align-items: center; gap: .7em; padding: .55em .7em; border-radius: .6em; color: var(--a-text); }
+.a-nav.on { background: var(--a-card); color: var(--a-acc); font-weight: 700; }
+.a-search { border: 1px solid var(--a-line); border-radius: .6em; padding: .45em .7em; color: var(--a-soft); font-size: .85em; }
+.a-chat { padding: .5em .7em; border-radius: .6em; color: var(--a-soft); font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: .5em; align-items: center; }
+.a-chat.on { background: var(--a-card); color: var(--a-acc); font-weight: 600; }
+.a-chat svg.i { width: .95em; height: .95em; color: var(--a-acc); }
+.a-foot { margin-top: auto; font-size: .78em; color: var(--a-soft); padding: .4em .5em; display: flex; align-items: center; gap: .55em; }
+.a-foot i { width: .6em; height: .6em; border-radius: 50%; background: var(--a-ok); }
+.a-main { display: flex; flex-direction: column; min-width: 0; position: relative; }
+.a-head { display: flex; justify-content: space-between; align-items: center; padding: 1em 1.4em; border-bottom: 1px solid var(--a-line); gap: 1em; }
+.a-head h4 { margin: 0; font-family: Charter, Georgia, serif; font-size: 1.45em; font-weight: 700; letter-spacing: 0; }
+.a-head small { display: block; font-size: .8em; color: var(--a-soft); }
+.a-tools { display: flex; align-items: center; gap: 1em; font-size: .85em; color: var(--a-soft); white-space: nowrap; }
+.a-seg { display: inline-flex; border: 1px solid var(--a-line); border-radius: 999px; padding: .2em; }
+.a-seg span { padding: .3em .9em; border-radius: 999px; font-weight: 600; }
+.a-seg .on { background: var(--a-acc); color: var(--a-accfg); }
+.a-private { color: var(--a-acc); font-weight: 700; letter-spacing: .12em; font-size: .85em; display: flex; gap: .4em; align-items: center; }
+.a-msgs { padding: 1.3em 1.4em; display: flex; flex-direction: column; gap: 1em; flex: 1; }
+.a-msg { border: 1px solid var(--a-line); background: var(--a-card); border-radius: 1em; padding: .9em 1.1em; max-width: 88%; }
+.a-msg.you { align-self: flex-end; background: var(--a-you); max-width: 64%; }
+.a-msg .who { font-size: .66em; font-weight: 700; letter-spacing: .16em; color: var(--a-acc); margin-bottom: .4em; }
+.a-msg.you .who { color: var(--a-soft); }
+.a-msg p { margin: 0 0 .5em; } .a-msg p:last-child { margin: 0; }
+.a-msg ol { margin: .3em 0 .5em; padding-left: 1.3em; } .a-msg li { margin: .25em 0; } .a-msg li::marker { color: var(--a-acc); font-weight: 700; }
+.a-compose { margin: 0 1.4em .5em; border: 1px solid var(--a-line); background: var(--a-field); border-radius: 1.1em; padding: .8em 1em; display: flex; align-items: center; gap: .9em; color: var(--a-soft); }
+.a-compose .grow { flex: 1; }
+.a-send { width: 2.2em; height: 2.2em; border-radius: .6em; background: var(--a-acc); color: var(--a-accfg); display: grid; place-items: center; }
+.a-compose-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 1.4em .9em; font-size: .72em; color: var(--a-soft); }
+.a-compose-foot .mid { text-align: center; }
+.a-meter { justify-self: end; display: flex; align-items: center; gap: .6em; }
+.a-meter .track { width: 7em; height: .6em; border-radius: 99px; background: var(--a-line); overflow: hidden; }
+.a-meter .fill { display: block; height: 100%; width: var(--fill, 38%); background: var(--a-soft); border-radius: 99px; }
+.a-meter[data-level="warn"] .fill { background: #F2A33A; }
+.a-meter[data-level="high"] .fill { background: #E5543D; }
+.a-meter b { font-variant-numeric: tabular-nums; color: var(--a-text); font-weight: 600; }
+
+/* memory */
+.a-pad { padding: 1.3em 1.4em; display: grid; gap: .9em; align-content: start; flex: 1; min-height: 31em; }
+.a-btn { border: 1px solid var(--a-line); border-radius: .6em; padding: .4em .9em; font-weight: 600; background: var(--a-card); }
+.a-btn.acc { background: var(--a-acc); color: var(--a-accfg); border-color: transparent; }
+.a-group { font-size: .64em; letter-spacing: .2em; font-weight: 700; color: var(--a-soft); margin-top: .5em; }
+.a-item { display: flex; justify-content: space-between; gap: 1em; border: 1px solid var(--a-line); background: var(--a-card); border-radius: .8em; padding: .65em 1em; }
+.a-item span:last-child { color: var(--a-soft); font-size: .85em; }
+.a-sheet { position: absolute; inset: 8.6em 2.4em auto 2.4em; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 1em; box-shadow: 0 30px 60px -20px rgba(0,0,0,.55); padding: 1.2em 1.3em; display: grid; gap: .6em; }
+.a-sheet h5 { margin: 0; font-size: 1.15em; font-family: Charter, Georgia, serif; }
+.a-sheet .sub { color: var(--a-soft); font-size: .85em; }
+.a-row { display: flex; align-items: center; gap: .8em; padding: .5em .2em; border-top: 1px solid var(--a-line); }
+.a-row .box { width: 1.2em; height: 1.2em; border-radius: .3em; background: var(--a-acc); color: var(--a-accfg); display: grid; place-items: center; font-size: .8em; font-weight: 800; flex: none; }
+.a-row .box.off { background: transparent; border: 1.5px solid var(--a-soft); }
+.a-row .t { flex: 1; } .a-row .c { font-size: .75em; border: 1px solid var(--a-line); border-radius: 99px; padding: .1em .7em; color: var(--a-soft); }
+.a-row.dim .t { color: var(--a-soft); text-decoration: line-through; text-decoration-color: transparent; }
+.a-sheet .acts { display: flex; justify-content: flex-end; gap: .6em; margin-top: .4em; }
+.a-dim { position: absolute; inset: 0; background: rgba(10,6,3,.55); display: grid; place-items: center; }
+.a-dialog { width: 74%; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 1em; padding: 1.4em; display: grid; gap: .8em; box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); }
+.a-dialog h5 { margin: 0; font-size: 1.2em; }
+.a-dialog code { display: block; font-family: ui-monospace, Menlo, monospace; background: #120D0A; color: #FDE9D2; border-radius: .6em; padding: .8em 1em; font-size: .9em; }
+.a-dialog .warn { background: rgba(229,84,61,.14); border: 1px solid rgba(229,84,61,.5); border-radius: .6em; padding: .6em .8em; font-size: .88em; }
+.a-dialog .acts { display: flex; justify-content: flex-end; gap: .6em; }
+.a-btn.deny { outline: 2px solid var(--a-acc); outline-offset: 2px; }
+
+/* browser (shared chat) */
+.browser { background: #fff; border-radius: .9em; overflow: hidden; box-shadow: 0 40px 80px -36px rgba(19,28,46,.55); font-size: 1.5cqw; color: #131C2E; }
+.browser .bar2 { display: flex; align-items: center; gap: .8em; padding: .7em .9em; background: #E7EBF1; }
+.browser .bar2 i { width: .8em; height: .8em; border-radius: 50%; background: #FF5F57; flex: none; }
+.browser .bar2 i + i { background: #FEBC2E; } .browser .bar2 i + i + i { background: #28C840; }
+.browser .url { flex: 1; margin-left: .6em; background: #fff; border-radius: .5em; padding: .35em .8em; font-family: ui-monospace, Menlo, monospace; font-size: .8em; color: #4A5568; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser .page { background: #EEF1F5; padding: 1.4em 1.6em 1.6em; font-family: Charter, Georgia, serif; }
+.browser h5 { margin: 0; font: 700 1.5em/1.2 "Avenir Next", system-ui, sans-serif; }
+.browser .meta { color: #4A5568; font: .8em system-ui, sans-serif; margin: .2em 0 1em; }
+.browser .turn { background: #fff; border: 1px solid #D7DDE6; border-radius: .9em; padding: .7em 1em; margin-bottom: .7em; font-size: .95em; }
+.browser .turn.you { border-left: 4px solid #F26A1B; }
+.browser .turn b { display: block; font: 700 .7em system-ui, sans-serif; letter-spacing: .06em; color: #4A5568; margin-bottom: .3em; }
+.ctx { background: var(--a-card, #2A201A); color: #F4E8DA; border: 1px solid #3C2E24; border-radius: .9em; padding: .4em; box-shadow: 0 24px 50px -16px rgba(0,0,0,.6); font: 1.5cqw/1.4 -apple-system, system-ui, sans-serif; width: 17em; }
+.ctx div { padding: .42em .8em; border-radius: .5em; }
+.ctx .hot { background: #EE9A52; color: #2B1B13; font-weight: 700; }
+.ctx hr { border: 0; border-top: 1px solid #3C2E24; margin: .3em 0; }
+.share-fig { display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1fr); gap: 1.6em; align-items: center; }
+@container (max-width: 560px) {
+  .app { font-size: 2.7cqw; }
+  .a-body { grid-template-columns: 1fr; }
+  .a-side { display: none; }
+  .a-tools .hide-s { display: none; }
+  .a-sheet { inset: 3em 1em auto 1em; }
+  .share-fig { grid-template-columns: 1fr; }
+  .browser, .ctx { font-size: 2.7cqw; }
+}
+.shot figcaption { margin-top: 14px; font-family: var(--display); font-size: .9rem; color: var(--ink-soft); }
+.leather .shot figcaption { color: #E7CFB5; }
+
+/* the 1.5 strip */
+.new15 { background: var(--mist-deep); padding: 96px 0; }
+.new15 .badge { display: inline-block; font-family: var(--display); font-weight: 800; font-size: .85rem; background: var(--orange); color: var(--ink); border-radius: 999px; padding: 4px 12px; margin-bottom: 18px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; margin-top: 48px; }
+.card { background: var(--paper); border-radius: 18px; padding: 24px 24px 26px; position: relative; }
+.card::after { content: ""; position: absolute; inset: 7px; border: 2px dashed rgba(242,106,27,.35); border-radius: 12px; pointer-events: none; }
+.card h3 { font-size: 1.2rem; margin-bottom: 6px; }
+.card p { color: var(--ink-soft); font-size: 1rem; }
+.card .mini { height: 54px; margin-bottom: 14px; display: flex; align-items: center; }
+.card .mini svg { height: 100%; width: auto; }
+@media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+
+/* theme switch */
+.switch { display: inline-flex; gap: 4px; background: var(--paper); border-radius: 999px; padding: 4px; margin-top: 26px; border: 2px solid var(--ink); }
+.switch button { font-family: var(--display); font-weight: 700; font-size: .95rem; border: 0; background: transparent; color: var(--ink); padding: 8px 20px; border-radius: 999px; cursor: pointer; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); }
+#hero-shot { margin: 0 calc(-1 * var(--gutter)) 0 0; }
+.ledger > div:first-child { position: sticky; top: 28px; align-self: start; }
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } #hero-shot { margin: 0; } .ledger > div:first-child { position: static; } }
+.themes-wrap .shot { max-width: 980px; margin-inline: auto; margin-top: 30px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-mem" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
 
 <header class="bar">
   <div class="wrap">
@@ -319,10 +473,35 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
       <p class="platform-note" id="platformnote">Satchel is for Macs with Apple silicon (M1 or newer) running macOS 14 or later. It will not run on Windows or Intel Macs.</p>
     </div>
 
-    <figure class="window" id="hero-shot">
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <img src="screenshots/chat.png" alt="The Satchel chat window with a conversation and the sidebar of saved chats" width="1600" height="1000">
-    </figure>
+    <figure class="shot" id="hero-shot">
+<div class="app" data-theme="dark" role="img" aria-label="Drawing of the Satchel chat window: a list of chats on the left, a conversation in the middle and a gauge under the message box showing how full the chat's memory is">
+<div class="a-titlebar"><i></i><i></i><i></i></div>
+<div class="a-body"><aside class="a-side">
+<div class="a-brand"><img src="assets/icon-180.png" alt=""><div><b>SATCHEL</b><span>PERSONAL AI ASSISTANT</span></div></div>
+<div class="a-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> New conversation</div>
+<div class="a-label">WORKSPACE</div><div class="a-nav on"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Chat</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-mem"/></svg>Memory</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Files</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg>Settings</div>
+<div class="a-label">RECENT</div><div class="a-search">Search conversations</div>
+<div class="a-chat"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Trip planning</div>
+<div class="a-chat on">Weekend project ideas</div>
+<div class="a-chat">Summarise the council letter</div>
+<div class="a-foot"><i></i>Local engine online</div></aside>
+<section class="a-main">
+<div class="a-head"><div><h4>Chat</h4><small>Ready · Answered locally by qwen3:4b-instruct</small></div>
+<div class="a-tools"><span class="hide-s">Clear chat</span><span class="a-seg"><span class="on">Talk</span><span>Code</span></span><span class="a-private hide-s"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>PRIVATE</span></div></div>
+<div class="a-msgs">
+<div class="a-msg you"><div class="who">YOU</div>Give me three ideas for a weekend project</div>
+<div class="a-msg"><div class="who">SATCHEL</div><p>Three friendly, doable ideas:</p>
+<ol><li><b>Build a small herb planter.</b> A few boards, some screws and an afternoon.</li>
+<li><b>Sort and label your cables.</b> One box, one hour, and you stop untangling them.</li>
+<li><b>Plan a simple day walk.</b> Pick a route, pack a flask, and set a date.</li></ol>
+<p>Want me to turn one into a step-by-step plan?</p></div>
+</div>
+<div class="a-compose"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span class="grow">Message Satchel…</span><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span class="a-send"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></span></div>
+<div class="a-compose-foot"><span></span><span class="mid">Satchel can make mistakes. Check important information.</span>
+<span class="a-meter" data-level="" style="--fill:38%"><span class="track"><span class="fill"></span></span><b>38%</b></span></div>
+</section></div></div>
+<figcaption>A drawing of the Satchel window. The small gauge under the message box shows how full the chat's memory is.</figcaption>
+</figure>
   </div>
 </section>
 
@@ -357,6 +536,21 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
 </section>
 
 <!-- ================================================================ features -->
+<section class="new15" id="new">
+  <div class="wrap">
+    <span class="badge">New in 1.5</span>
+    <h2 class="measure">More ways to make it yours.</h2>
+    <div class="cards">
+      <div class="card"><h3>Bring your memories over</h3><p>Paste an answer from ChatGPT, Claude or Gemini, or choose a file. Tick what to keep. Nothing is saved until you say so.</p></div>
+      <div class="card"><h3>A gauge for the chat's memory</h3><p>See at a glance how full the model's memory is, so you know when a long chat is about to be summarised.</p></div>
+      <div class="card"><h3>Share a chat, with no server</h3><p>Save it as a single web page, or copy a link that carries the chat inside it. Nothing is uploaded.</p></div>
+      <div class="card"><h3>Standing instructions</h3><p>Say once how you like answers, and pick Short, Balanced or Detailed. It never overrides the safety rules.</p></div>
+      <div class="card"><h3>Pin, duplicate, regenerate</h3><p>Pin chats to the top, copy or export them, regenerate a reply, or edit your last question and resend it.</p></div>
+      <div class="card"><h3>Command K and shortcuts</h3><p>Jump to any chat by typing part of it. Type /recap, /todo, /simpler, /shorter or /continue in the message box.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="features">
   <div class="wrap">
     <h2 class="measure">Packed for everyday use.</h2>
@@ -377,15 +571,41 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
         <div><dt>Safe Eject and Danger zone</dt><dd>Save everything and eject your drive with one button. Or wipe Satchel and everything it stored, just as easily.</dd></div>
       </dl>
       <div class="shots">
-        <figure class="window">
-          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="screenshots/memory.png" alt="The Memory screen listing things Satchel remembers, grouped by category" width="1600" height="1000" loading="lazy">
-        </figure>
-        <figure class="window">
-          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="screenshots/settings.png" alt="The Settings screen with a list of sections on the left" width="1600" height="1000" loading="lazy">
-        </figure>
-      </div>
+<figure class="shot"><div class="app" data-theme="dark" role="img" aria-label="Drawing of the Memory screen with an Import window open, listing four things found in another assistant's answer, each with a tick box and a category">
+<div class="a-titlebar"><i></i><i></i><i></i></div>
+<div class="a-body"><aside class="a-side">
+<div class="a-brand"><img src="assets/icon-180.png" alt=""><div><b>SATCHEL</b><span>PERSONAL AI ASSISTANT</span></div></div>
+<div class="a-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> New conversation</div>
+<div class="a-label">WORKSPACE</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Chat</div><div class="a-nav on"><svg class="i" aria-hidden="true"><use href="#i-mem"/></svg>Memory</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Files</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg>Settings</div>
+<div class="a-label">RECENT</div><div class="a-search">Search conversations</div>
+<div class="a-chat"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Trip planning</div>
+<div class="a-chat on">Weekend project ideas</div>
+<div class="a-chat">Summarise the council letter</div>
+<div class="a-foot"><i></i>Local engine online</div></aside>
+<section class="a-main">
+<div class="a-head"><div><h4>Memory</h4><small>11 things Satchel remembers</small></div><div class="a-tools"><span class="a-btn">Import…</span><span class="a-btn">Export…</span><span class="a-btn acc">Add</span></div></div>
+<div class="a-pad">
+<div class="a-group">IDENTITY</div><div class="a-item"><span>Name is Sam</span><span>Edit</span></div><div class="a-item"><span>Lives in Bristol</span><span>Edit</span></div>
+<div class="a-group">PREFERENCES</div><div class="a-item"><span>Prefers British English</span><span>Edit</span></div><div class="a-item"><span>Likes short, direct answers</span><span>Edit</span></div>
+<div class="a-group">WORK</div><div class="a-item"><span>IT lead at a primary school</span><span>Edit</span></div>
+</div>
+<div class="a-sheet"><h5>Import memories</h5><div class="sub">Found 4 items. Untick anything you do not want. Nothing is saved until you press Import.</div>
+<div class="a-row"><span class="box">&#10003;</span><span class="t">Plays chess on Sundays</span><span class="c">Hobbies</span></div>
+<div class="a-row"><span class="box">&#10003;</span><span class="t">Vegetarian</span><span class="c">Food</span></div>
+<div class="a-row"><span class="box off"></span><span class="t">Has a sister called Ana</span><span class="c">People</span></div>
+<div class="a-row dim"><span class="box off"></span><span class="t">Lives in Bristol</span><span class="c">Already saved</span></div>
+<div class="acts"><span class="a-btn">Cancel</span><span class="a-btn acc">Import 2</span></div></div>
+</section></div></div></figure>
+<figure class="shot"><div class="share-fig">
+<div class="ctx" role="img" aria-label="Drawing of the chat right-click menu with Share as web page and Copy share link">
+<div>Rename</div><div>Pin to top</div><div>Duplicate</div><div>Copy chat</div><div>Export as Markdown…</div><hr>
+<div class="hot">Share as web page…</div><div>Copy share link</div><hr><div>Delete</div></div>
+<div class="browser" role="img" aria-label="Drawing of a shared chat opened in a web browser from a share link">
+<div class="bar2"><i></i><i></i><i></i><span class="url">art-ship-it.github.io/satchel/chat.html#v1.eJyr…</span></div>
+<div class="page"><h5>Weekend project ideas</h5><p class="meta">10 December 2026 · shared from Satchel</p>
+<div class="turn you"><b>YOU</b>Give me three ideas for a weekend project</div>
+<div class="turn"><b>ASSISTANT</b>1. Build a small herb planter. 2. Sort and label your cables. 3. Plan a simple day walk.</div></div></div></div><figcaption>Right-click a chat to save it as a web page or copy a share link. No server is involved.</figcaption></figure>
+</div>
     </div>
   </div>
 </section>
@@ -396,10 +616,21 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
     <h2 class="measure">Safe enough to hand the keys to.</h2>
     <p class="lead" style="margin-top:20px">When you switch Actions on, Satchel can add calendar events, draft emails and work with files. It is built so it cannot surprise you.</p>
     <div class="safe-grid">
-      <figure class="window">
-        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="screenshots/approval.png" alt="An approval window showing a command, a plain-words warning and the Deny button selected by default" width="1600" height="1000" loading="lazy">
-      </figure>
+      <figure class="shot"><div class="app" data-theme="dark" role="img" aria-label="Drawing of an approval window: Satchel asks before running a command, shows a plain-words warning, and the Deny button is selected by default" style="min-height:30em">
+<div class="a-titlebar"><i></i><i></i><i></i></div>
+<div class="a-body"><aside class="a-side">
+<div class="a-brand"><img src="assets/icon-180.png" alt=""><div><b>SATCHEL</b><span>PERSONAL AI ASSISTANT</span></div></div>
+<div class="a-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> New conversation</div>
+<div class="a-label">WORKSPACE</div><div class="a-nav on"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Chat</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-mem"/></svg>Memory</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Files</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg>Settings</div>
+<div class="a-label">RECENT</div><div class="a-search">Search conversations</div>
+<div class="a-chat"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Trip planning</div>
+<div class="a-chat on">Weekend project ideas</div>
+<div class="a-chat">Summarise the council letter</div>
+<div class="a-foot"><i></i>Local engine online</div></aside><section class="a-main"><div class="a-msgs"><div class="a-msg you"><div class="who">YOU</div>Tidy up my Downloads folder</div></div></section></div>
+<div class="a-dim"><div class="a-dialog"><h5>Satchel wants to run a command</h5>
+<code>rm -rf ~/Downloads/old-installers</code>
+<div class="warn"><b>This deletes files.</b> They will not go to the Bin. Check the folder name before you allow it.</div>
+<div class="acts"><span class="a-btn deny">Deny</span><span class="a-btn">Allow once</span></div></div></div></div></figure>
       <ul class="safe-list">
         <li><strong>It asks first, every time.</strong><span>Each action is shown in plain words. Nothing runs until you say so.</span></li>
         <li><strong>Risky actions start on Deny.</strong><span>Commands that delete things or reach outside your Satchel folder carry a warning and cannot be set to always allow.</span></li>
@@ -419,14 +650,37 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
 <section class="section" id="themes">
   <div class="wrap">
     <h2 class="measure">Light in the day, dark at night.</h2>
-    <p class="lead" style="margin-top:20px">Pick Satchel Light or Satchel Dark, or let it follow your Mac.</p>
-    <figure class="themes-wrap">
-      <div class="window">
-        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="screenshots/themes.png" alt="The same chat shown in Satchel Light on the left and Satchel Dark on the right" width="1600" height="1000" loading="lazy">
-      </div>
-      <figcaption>Turn on Match macOS appearance in Settings and it switches by itself.</figcaption>
-    </figure>
+    <p class="lead" style="margin-top:20px">Pick Satchel Light or Satchel Dark, or let it follow your Mac. Try both here.</p>
+    <div class="themes-wrap"><div class="switch" role="group" aria-label="Choose a theme to preview">
+<button type="button" data-theme-set="light" aria-pressed="false">Satchel Light</button>
+<button type="button" data-theme-set="dark" aria-pressed="true">Satchel Dark</button></div>
+<figure class="shot" id="theme-shot"><div class="app" data-theme="dark" role="img" aria-label="Drawing of the Satchel chat window: a list of chats on the left, a conversation in the middle and a gauge under the message box showing how full the chat's memory is">
+<div class="a-titlebar"><i></i><i></i><i></i></div>
+<div class="a-body"><aside class="a-side">
+<div class="a-brand"><img src="assets/icon-180.png" alt=""><div><b>SATCHEL</b><span>PERSONAL AI ASSISTANT</span></div></div>
+<div class="a-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> New conversation</div>
+<div class="a-label">WORKSPACE</div><div class="a-nav on"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Chat</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-mem"/></svg>Memory</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Files</div><div class="a-nav"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg>Settings</div>
+<div class="a-label">RECENT</div><div class="a-search">Search conversations</div>
+<div class="a-chat"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Trip planning</div>
+<div class="a-chat on">Weekend project ideas</div>
+<div class="a-chat">Summarise the council letter</div>
+<div class="a-foot"><i></i>Local engine online</div></aside>
+<section class="a-main">
+<div class="a-head"><div><h4>Chat</h4><small>Ready · Answered locally by qwen3:4b-instruct</small></div>
+<div class="a-tools"><span class="hide-s">Clear chat</span><span class="a-seg"><span class="on">Talk</span><span>Code</span></span><span class="a-private hide-s"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>PRIVATE</span></div></div>
+<div class="a-msgs">
+<div class="a-msg you"><div class="who">YOU</div>Give me three ideas for a weekend project</div>
+<div class="a-msg"><div class="who">SATCHEL</div><p>Three friendly, doable ideas:</p>
+<ol><li><b>Build a small herb planter.</b> A few boards, some screws and an afternoon.</li>
+<li><b>Sort and label your cables.</b> One box, one hour, and you stop untangling them.</li>
+<li><b>Plan a simple day walk.</b> Pick a route, pack a flask, and set a date.</li></ol>
+<p>Want me to turn one into a step-by-step plan?</p></div>
+</div>
+<div class="a-compose"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span class="grow">Message Satchel…</span><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span class="a-send"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></span></div>
+<div class="a-compose-foot"><span></span><span class="mid">Satchel can make mistakes. Check important information.</span>
+<span class="a-meter" data-level="warn" style="--fill:72%"><span class="track"><span class="fill"></span></span><b>72%</b></span></div>
+</section></div></div>
+<figcaption>Turn on Match macOS appearance in Settings and it switches by itself. The gauge turns orange as a chat fills up, then red.</figcaption></figure></div>
   </div>
 </section>
 
@@ -588,6 +842,16 @@ footer .small { grid-column: 1 / -1; max-width: none; font-size: .92rem; color: 
     selection.removeAllRanges();
     selection.addRange(range);
   }
+
+  // Theme preview switch
+  var shot = document.getElementById('theme-shot');
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var app = shot && shot.querySelector('.app');
+      if (app) app.setAttribute('data-theme', b.getAttribute('data-theme-set'));
+      document.querySelectorAll('[data-theme-set]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    });
+  });
   // Hide a screenshot frame if its image has not been added yet
   document.querySelectorAll('.window img').forEach(function (img) {
     img.addEventListener('error', function () {
