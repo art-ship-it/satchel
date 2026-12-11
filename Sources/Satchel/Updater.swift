@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network

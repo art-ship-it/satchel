@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network
@@ -86,7 +87,18 @@ final class AppModel: ObservableObject {
     @Published var notifyOnlyInBackground = true
     @Published var deleteWarning = "Always"         // Always, Several or Never
     @Published var contextTokens = 8192
-    @Published var thinkingLabel = "Thinking"
+    @Published var thinkingLabel = "Thinking" {
+        didSet {
+            let updated = LoaderSteps.record(thinkingSteps, label: thinkingLabel)
+            if updated != thinkingSteps { thinkingSteps = updated }
+        }
+    }
+    /// What has happened so far in the reply being written, for the expandable list under the working indicator.
+    @Published var thinkingSteps: [String] = []
+    /// Recent microphone levels from 0 to 1 while dictating, newest last.
+    @Published var dictationLevels: [Double] = []
+    /// Shown when dictation stopped before every word was caught. Empty when there is nothing to show.
+    @Published var dictationNotice = ""
     /// The reply as it is being written. Empty when nothing is streaming.
     @Published var streamingText = ""
     @Published var pending: [PendingAttachment] = []
@@ -97,7 +109,9 @@ final class AppModel: ObservableObject {
 
     @Published var isReady = false
 
-    @Published var isSending = false
+    @Published var isSending = false {
+        didSet { if isSending && !oldValue { thinkingSteps = [] } }
+    }
 
     @Published var imageModelName = ""
     @Published var imageBackend = "Off"
@@ -235,7 +249,7 @@ final class AppModel: ObservableObject {
     }
     var connectionsTokenURL: URL { root.appendingPathComponent("Configuration/connections.json") }
     /// Only the switched-on tools are offered to the model. Writing tools need a saved token.
-    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty, googleEdit: googleBridge != nil) }
+    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty, googleEdit: googleBridge != nil) + Connectors.schemas(ConnectorStore.shared.config) }
 
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
@@ -287,6 +301,8 @@ final class AppModel: ObservableObject {
     private var dictationCommitted = ""
     private var dictationPrevious: SFTranscription?
     private var dictationLastUpdate = Date.distantPast
+    private var lastLevelPush = Date.distantPast
+    private var dictationNoticeTask: Task<Void, Never>?
 
     private var kokoroDirectory: URL { root.appendingPathComponent("Engine/Kokoro") }
     private var kokoroPythonURL: URL { kokoroDirectory.appendingPathComponent(".venv/bin/python") }
@@ -1359,6 +1375,7 @@ final class AppModel: ObservableObject {
         mailHost = Connections.readSecret("mailHost", from: connectionsTokenURL)
         mailUser = Connections.readSecret("mailUser", from: connectionsTokenURL)
         mailPassword = Connections.readSecret("mailPassword", from: connectionsTokenURL)
+        ConnectorSettings.shared.load(from: connectionsTokenURL.deletingLastPathComponent().appendingPathComponent("connectors.json"))
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }
@@ -3885,8 +3902,13 @@ final class AppModel: ObservableObject {
             return
         }
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             request.append(buffer)
+            var level = 0.0
+            if let channel = buffer.floatChannelData?[0] {
+                level = DictationMeter.level(fromRMS: DictationMeter.rms(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))))
+            }
+            DispatchQueue.main.async { self?.pushDictationLevel(level) }
         }
         do {
             speechAudioEngine.prepare()
@@ -3896,6 +3918,8 @@ final class AppModel: ObservableObject {
             dictationCommitted = ""
             dictationPrevious = nil
             dictationLastUpdate = Date()
+            dictationLevels = []
+            dismissDictationNotice()
             speechInputStatus = "Listening… tap the microphone again to finish."
             speechRecognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
                 DispatchQueue.main.async {
@@ -3914,8 +3938,11 @@ final class AppModel: ObservableObject {
                         }
                         if result.isFinal { self.stopListening() }
                     }
-                    if let error {
+                    if let error, self.isListening {
+                        // Only while still dictating: a late error after the person pressed stop or cancel means nothing.
+                        let heardWords = self.dictationPrevious != nil || !self.dictationCommitted.isEmpty
                         self.speechInputStatus = "Speech recognition ended: \(error.localizedDescription)"
+                        if DictationMeter.shouldWarn(listening: true, heardWords: heardWords) { self.showDictationNotice() }
                         self.stopListening()
                     }
                 }
@@ -3941,6 +3968,38 @@ final class AppModel: ObservableObject {
         return left + " " + right
     }
 
+    private func pushDictationLevel(_ level: Double) {
+        guard isListening else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastLevelPush) >= 0.045 else { return }
+        lastLevelPush = now
+        dictationLevels = DictationMeter.pushed(dictationLevels, level, keep: DictationMeter.barCount)
+    }
+
+    func showDictationNotice() {
+        dictationNotice = DictationMeter.notice
+        dictationNoticeTask?.cancel()
+        dictationNoticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if !Task.isCancelled { self?.dictationNotice = "" }
+        }
+    }
+
+    func dismissDictationNotice() {
+        dictationNoticeTask?.cancel()
+        dictationNoticeTask = nil
+        dictationNotice = ""
+    }
+
+    /// Stops dictating and puts the message box back as it was before dictation began.
+    func cancelDictation() {
+        guard isListening else { return }
+        let before = dictationBase
+        stopListening()
+        composer = before
+        speechInputStatus = ""
+    }
+
     func stopListening() {
         // Touching the input node when dictation never started would itself trigger the microphone prompt.
         if isListening || speechRecognitionRequest != nil {
@@ -3952,6 +4011,7 @@ final class AppModel: ObservableObject {
         speechRecognitionRequest = nil
         speechRecognitionTask = nil
         isListening = false
+        dictationLevels = []
         if speechInputStatus.hasPrefix("Listening") { speechInputStatus = "Dictation ready." }
     }
 

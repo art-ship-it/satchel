@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network
@@ -26,9 +27,9 @@ enum Connections {
     /// because Google keeps a version history that can undo a change.
     static let googleWriteNames: Set<String> = ["google_edit", "google_create"]
 
-    static var readOnlyNames: Set<String> { githubReadNames.union(googleReadNames) }
-    static var alwaysAskNames: Set<String> { githubWriteNames }
-    static var allNames: Set<String> { readOnlyNames.union(githubWriteNames).union(googleWriteNames) }
+    static var readOnlyNames: Set<String> { githubReadNames.union(googleReadNames).union(Connectors.readNames) }
+    static var alwaysAskNames: Set<String> { githubWriteNames.union(Connectors.writeNames) }
+    static var allNames: Set<String> { readOnlyNames.union(githubWriteNames).union(googleWriteNames).union(Connectors.writeNames) }
     static func handles(_ name: String) -> Bool { allNames.contains(name) }
 
     // MARK: what the model is told it can do
@@ -110,6 +111,7 @@ enum Connections {
     }
 
     static func describe(_ name: String, _ args: [String: Any]) -> String {
+        if Connectors.handles(name) { return Connectors.describe(name, args) }
         func s(_ key: String) -> String { text(args[key]) }
         switch name {
         case "github_search": return "Searching GitHub for “\(s("query"))”"
@@ -128,6 +130,7 @@ enum Connections {
 
     /// The full detail shown in the approval window.
     static func detail(_ name: String, _ args: [String: Any]) -> String {
+        if Connectors.handles(name) { return Connectors.detail(name, args) }
         func s(_ key: String) -> String { text(args[key]) }
         switch name {
         case "github_create_issue": return "Repository: \(s("repo"))\nTitle: \(s("title"))\n\n\(s("body"))"
@@ -145,7 +148,8 @@ enum Connections {
     }
 
     static func warnings(_ name: String, _ args: [String: Any]) -> [String] {
-        githubWriteNames.contains(name)
+        if Connectors.handles(name) { return Connectors.warnings(name, args) }
+        return githubWriteNames.contains(name)
             ? ["Posts to GitHub under your account. On a public repository everyone can see it, and you cannot unpost it from here."]
             : []
     }
@@ -298,6 +302,7 @@ enum Connections {
     }
 
     static func run(_ name: String, args: [String: Any], token: String, bridge: GoogleBridge? = nil) async -> String {
+        if Connectors.handles(name) { return await Connectors.run(name, args: args) }
         func s(_ key: String) -> String { text(args[key]).trimmingCharacters(in: .whitespacesAndNewlines) }
         if googleReadNames.union(googleWriteNames).contains(name) { return await googleRun(name, args: args, bridge: bridge) }
 
