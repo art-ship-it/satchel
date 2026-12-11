@@ -19,6 +19,8 @@
 | Pictures with Bonsai, **only when you press Download** | Hugging Face | A normal download request for the model files (about 3.9 GB, once). Drawing itself happens on your Mac and your prompts stay on it |
 | Pictures with Draw Things, **only if you choose it** | Draw Things on this Mac (`127.0.0.1:7860`) | Your picture prompt, never leaving the Mac |
 | Summaries, **only when you type /summarize** | The link you gave, or DuckDuckGo and Wikipedia for a topic | The page request, or your topic words |
+| Notion, Todoist and your own connectors, **only if you switch one on, add its token and ask for it** | api.notion.com, api.todoist.com, and the address you gave for each of your own connectors | The search words, page, task or request you asked about, and the token for that service. Nothing is added or changed without showing you first |
+| Reminders, Contacts, Notes and the notes folder, **only if you switch them on** | Nothing leaves your Mac | They are read through macOS or from your own folder. The results go only to the model on your Mac |
 | GitHub connection, **only if you switch it on and ask for it** | api.github.com | The repository, file or issue you asked about, and your token if you saved one. Satchel never posts without showing you the exact text first |
 | Google files shared by link, **only if you switch it on and give a link** | docs.google.com | The link's file ID. No sign-in and no cookies are sent |
 | Google full access, **only if you deploy your own script and ask for a file** | script.google.com (your own script, in your own Google account) | What you asked for (a file ID, the text to add or change) and your secret key. Satchel never sees your Google password |

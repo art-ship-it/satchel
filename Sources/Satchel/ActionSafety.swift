@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network
@@ -20,7 +21,7 @@ import UniformTypeIdentifiers
 enum ActionSafety {
     /// Actions that are switched off for the rest of a message once outside text (an email, a file, a web page or an
     /// attachment) has been read. Such text could contain instructions written to trick the assistant.
-    static let switchedOffAfterOutsideText: Set<String> = Set<String>(["run_command", "applescript", "run_shortcut", "type_text", "press_key"]).union(Connections.githubWriteNames)
+    static let switchedOffAfterOutsideText: Set<String> = Set<String>(["run_command", "applescript", "run_shortcut", "type_text", "press_key"]).union(Connections.githubWriteNames).union(Connectors.writeNames)
     /// Actions whose results bring text from outside into the conversation.
     static let bringsInOutsideText: Set<String> = Set<String>(["mail_read", "mail_recent", "read_file"]).union(Connections.readOnlyNames)
 

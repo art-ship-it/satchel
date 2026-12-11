@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network
@@ -235,7 +236,7 @@ final class AppModel: ObservableObject {
     }
     var connectionsTokenURL: URL { root.appendingPathComponent("Configuration/connections.json") }
     /// Only the switched-on tools are offered to the model. Writing tools need a saved token.
-    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty, googleEdit: googleBridge != nil) }
+    var githubToolsSchemas: [[String: Any]] { Connections.schemas(github: githubEnabled, google: googleEnabled, canWrite: !githubToken.isEmpty, googleEdit: googleBridge != nil) + Connectors.schemas(ConnectorStore.shared.config) }
 
     private var engineProcess: Process?
     /// Satchel runs its own private engine on this port (not Ollama's usual 11434),
@@ -1359,6 +1360,7 @@ final class AppModel: ObservableObject {
         mailHost = Connections.readSecret("mailHost", from: connectionsTokenURL)
         mailUser = Connections.readSecret("mailUser", from: connectionsTokenURL)
         mailPassword = Connections.readSecret("mailPassword", from: connectionsTokenURL)
+        ConnectorSettings.shared.load(from: connectionsTokenURL.deletingLastPathComponent().appendingPathComponent("connectors.json"))
         matchSystemAppearance = values["matchSystemAppearance"] == "true"
         if let raw = values["customColours"], let data = raw.data(using:.utf8),
            let decoded = try? JSONDecoder().decode([String:String].self, from:data) { customColours = decoded }

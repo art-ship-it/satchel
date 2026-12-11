@@ -10,6 +10,7 @@ import Vision
 import ImageIO
 import UserNotifications
 import EventKit
+import Contacts
 import ApplicationServices
 import CryptoKit
 import Network
@@ -388,8 +389,10 @@ struct SettingsScreen: View {
                     }
                     ActionHistoryView()
                 }
-                section("CONNECTIONS",subtitle:"Optional links to GitHub and to Google Docs, Sheets and Slides. Off until you switch them on.") {
+                section("CONNECTIONS",subtitle:"Optional links to GitHub, Google files, Reminders, Contacts, Notes, Notion, Todoist and your own services. Off until you switch them on.") {
                     ConnectionsSettingsBlock()
+                    Divider()
+                    ConnectorsSettingsBlock()
                 }
                 section("BACKUP",subtitle:"Keep a copy of your chats, memory and settings somewhere safe.") {
                     BackupSettingsBlock()
