@@ -44,6 +44,14 @@ For each message Satchel builds a prompt from your memory items, the recent conv
 
 When Actions is on (Settings), the model may request a tool such as "add a calendar event" or "write a file". Satchel shows what it wants to do and waits for your approval. **Changes** mode asks before anything that modifies something; **All** asks before everything.
 
+## Connections
+
+Connections (GitHub, Google files, Mail, Reminders, Contacts, Notes, a notes folder, Notion, Todoist and your own services) are built in and off until you switch them on in Settings. Each one is a set of tools the model can ask for, and they go through the same approval step as Actions. Anything that changes something is always confirmed first, and after Satchel has read outside text the changing tools are switched off for that message. Tokens live in separate small files, readable only by your Mac account, and are never part of a backup or the action log. The code is in `Connections.swift`, `Connectors.swift` and `Mail.swift`.
+
+## While it works
+
+The status line under a reply ("Thinking", "Searching the web…") is shown with a small working indicator and a list of steps so far. Dictation shows a level bar while the microphone is open and keeps the words only when you stop or send.
+
 ## Setup
 
 `Setup.swift` holds the folder logic, the engine download with checksum verification, and the helpers. `SetupView.swift` is the first-run wizard. The voice installer is a shell script embedded in `KokoroServer.swift`.
